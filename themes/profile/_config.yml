@@ -1,0 +1,37 @@
+# Replace or extend these values as your profile grows.
+profile:
+  name: jianyueXie
+  role: 个人主页 · 研究 · 写作
+  intro: 在MLLM开荒的小白
+  avatar: /images/xjy_avatar.png
+  email: jianyuexie77@gmail.com
+
+nav:
+  - label: 首页
+    url: /
+  - label: 项目
+    url: /#research
+  - label: 文章
+    url: /#writing
+  - label: 关于
+    url: /#about
+
+highlights: []
+
+projects:
+  - title: IEEE Xplore 论文
+    type: 代表论文
+    description: 论文详情、作者信息与摘要见 IEEE Xplore。
+    url: 'https://ieeexplore.ieee.org/abstract/document/10602913'
+    link_label: 查看论文详情
+
+social:
+  - label: 邮箱
+    url: 'mailto:jianyuexie77@gmail.com'
+
+writing:
+  heading: 最新文章
+  description: 记录正在学习、研究和实践的内容。
+  count: 5
+
+footer_note: 研究、项目与写作

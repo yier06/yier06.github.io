@@ -1,0 +1,11 @@
+<main class="page-wrap content-page post-page">
+  <a class="back-link" href="<%- url_for('/') %>#writing">← 返回首页</a>
+  <article>
+    <header class="post-header">
+      <p class="eyebrow"><time datetime="<%= date_xml(page.date) %>"><%= date(page.date, 'YYYY年MM月DD日') %></time></p>
+      <h1><%= page.title %></h1>
+      <% if (page.tags && page.tags.length) { %><div class="tag-list"><% page.tags.forEach(function(tag) { %><span><%= tag.name %></span><% }); %></div><% } %>
+    </header>
+    <div class="prose"><%- page.content %></div>
+  </article>
+</main>

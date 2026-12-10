@@ -1,0 +1,13 @@
+<main class="page-wrap content-page">
+  <p class="eyebrow">WRITING</p>
+  <h1>文章归档</h1>
+  <div class="post-list archive-list">
+    <% page.posts.sort('date', -1).each(function(post) { %>
+      <a class="post-row" href="<%- url_for(post.path) %>">
+        <time datetime="<%= date_xml(post.date) %>"><%= date(post.date, 'YYYY.MM.DD') %></time>
+        <span class="post-row-title"><%= post.title %></span>
+        <span class="post-arrow" aria-hidden="true">↗</span>
+      </a>
+    <% }); %>
+  </div>
+</main>
