@@ -9,7 +9,7 @@ profile:
 nav:
   - label: 首页
     url: /
-  - label: 项目
+  - label: Projects
     url: /#research
   - label: 文章
     url: /#writing
@@ -19,18 +19,18 @@ nav:
 highlights: []
 
 projects:
-  - title: SAR 对抗样本优化与超表面调制
-    type: 论文项目
-    description: 项目围绕 SAR 场景中的对抗样本生成：通过 PSO 搜索 SAR 参数，并展示超表面对信号波束的调制。轮播图依次呈现优化框架与波束调制示意。
+  - title: Physical Adversarial Examples for SAR Target Recognition
+    type: Research Paper
+    description: This work moves beyond image-space perturbations to study adversarial examples grounded in the SAR sensing process. Particle swarm optimization searches radar-scattering parameters, while metasurface-mediated modulation provides a physical path for realizing the optimized perturbation in the reflected signal.
     url: 'https://ieeexplore.ieee.org/abstract/document/10602913'
-    link_label: 查看 IEEE Xplore 论文
+    link_label: Paper
     images:
       - url: /images/papers/PSO_framework.svg
-        alt: PSO 优化 SAR 参数并生成对抗样本的流程框架
-        caption: PSO 框架：适应度评估与参数更新
+        alt: Flowchart of PSO-based search and SAR attack-parameter optimization
+        caption: "PSO framework: fitness evaluation and SAR-parameter updates"
       - url: /images/papers/SAR.svg
-        alt: 超表面调制 SAR 信号波束的示意图
-        caption: 超表面对原始信号波束进行调制
+        alt: Diagram of the metasurface modulating the SAR signal beam
+        caption: "Metasurface modulation of the reflected signal beam"
 
 social:
   - label: 邮箱
