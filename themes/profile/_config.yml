@@ -19,11 +19,18 @@ nav:
 highlights: []
 
 projects:
-  - title: IEEE Xplore 论文
-    type: 代表论文
-    description: 论文详情、作者信息与摘要见 IEEE Xplore。
+  - title: SAR 对抗样本优化与超表面调制
+    type: 论文项目
+    description: 项目围绕 SAR 场景中的对抗样本生成：通过 PSO 搜索 SAR 参数，并展示超表面对信号波束的调制。轮播图依次呈现优化框架与波束调制示意。
     url: 'https://ieeexplore.ieee.org/abstract/document/10602913'
-    link_label: 查看论文详情
+    link_label: 查看 IEEE Xplore 论文
+    images:
+      - url: /images/papers/PSO_framework.svg
+        alt: PSO 优化 SAR 参数并生成对抗样本的流程框架
+        caption: PSO 框架：适应度评估与参数更新
+      - url: /images/papers/SAR.svg
+        alt: 超表面调制 SAR 信号波束的示意图
+        caption: 超表面对原始信号波束进行调制
 
 social:
   - label: 邮箱
