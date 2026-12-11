@@ -1,4 +1,4 @@
-# Replace or extend these values as your profile grows.
+# Profile and portfolio content
 profile:
   name: jianyueXie
   role: 个人主页 · 研究 · 写作
@@ -19,19 +19,136 @@ nav:
 highlights: []
 
 projects:
-  - title: Physical Adversarial Examples for SAR Target Recognition
+  - title: 'MIGAA: Physical Adversarial Examples for SAR Target Recognition'
     type: Research Paper
-    description: This work moves beyond image-space perturbations to study adversarial examples grounded in the SAR sensing process. Particle swarm optimization searches radar-scattering parameters, while metasurface-mediated modulation provides a physical path for realizing the optimized perturbation in the reflected signal.
+    description: >-
+      This work investigates physical adversarial examples for SAR target recognition. Particle swarm optimization searches for effective scattering parameters, while a metasurface provides a physical mechanism to modulate the reflected signal and realize the optimized attack.
     url: 'https://ieeexplore.ieee.org/abstract/document/10602913'
     link_label: Paper
+    media_slides:
+      - label: SAR Metasurface Modulation
+        kind: images
+        images:
+          - url: /images/papers/SAR.svg
+            alt: SAR scene diagram showing an incident radar wave interacting with a metasurface and the reflected signal reaching the sensor
+            caption: A metasurface modulates the reflected radar signal to connect the optimized perturbation with a physical SAR measurement.
+      - label: PSO Framework and MIGAA Algorithm
+        kind: images
+        images:
+          - url: /images/papers/PSO_framework.svg
+            alt: Flowchart showing PSO initialization, SAR scattering evaluation, fitness calculation, and iterative parameter updates
+            caption: PSO searches SAR scattering parameters by evaluating each candidate against the attack objective.
+          - url: /images/papers/MIGAA_algorithm.png
+            alt: MIGAA algorithm pseudocode showing PSO-driven adversarial parameter search, fitness evaluation, best-candidate updates, and its stopping condition
+            caption: MIGAA algorithm — PSO iteratively evaluates SAR attack candidates and updates the best parameter configuration.
+  - title: Universal Adversarial Attacks
+    type: Physical Adversarial Research
+    description: >-
+      This project develops an input-agnostic perturbation intended to remain effective across different source images and recognition models. It connects universal attack optimization with physical signal modulation: a metasurface shapes the electromagnetic response so a shared perturbation can influence recognition under varied inputs. At shallow layers, features remain dominated by the original image; in deeper layers, the perturbation becomes dominant. The three panels show the optimization idea, cross-model results, and feature-level behavior.
+    gallery_layout: three-column
     images:
-      - url: /images/papers/PSO_framework.svg
-        alt: Flowchart of PSO-based search and SAR attack-parameter optimization
-        caption: "PSO framework: fitness evaluation and SAR-parameter updates"
-      - url: /images/papers/SAR.svg
-        alt: Diagram of the metasurface modulating the SAR signal beam
-        caption: "Metasurface modulation of the reflected signal beam"
+      - caption: >-
+        Three complementary views of a physically realizable universal adversarial attack: optimization, cross-model evaluation, and feature-layer analysis.
+        items:
+          - url: /images/projects/universal-attack/optimization-framework.png
+            alt: Optimization diagram for a universal perturbation produced through metasurface interference
+            caption: 'Optimization: metasurface interference is used to shape one perturbation for multiple inputs.'
+          - url: /images/projects/universal-attack/attack-results.png
+            alt: Table comparing universal attack results across AlexNet, VGG, ResNet, and RegNet
+            caption: 'Evaluation: attack results are compared across several model architectures.'
+          - url: /images/projects/universal-attack/feature-layer-activations.png
+            alt: Plot of feature activation values across shallow and deep network layers
+            caption: 'Feature hierarchy: original-image cues dominate shallow layers, while perturbation cues dominate deeper layers.'
 
+  - title: Frequency-Hopping Signal Detection
+    type: Signal Processing
+    description: >-
+      This project studies frequency-hopping signal detection in noise using a short-time Fourier transform (STFT). It analyzes time-frequency power fluctuations with a local cubic statistic and applies a threshold decision to distinguish signal-present and signal-absent cases. Experiments compare detection probability across signal-to-noise ratios.
+    url: 'https://ieeexplore.ieee.org/document/10151432'
+    link_label: Paper
+    images:
+      - url: /images/projects/hfdetect/frequency-hopping-method.png
+        alt: Method diagram defining a frequency-hopping signal, its STFT representation, normalized time-frequency statistics, and a threshold-based detection rule
+        caption: Method overview — STFT converts the received signal into a time-frequency representation, followed by normalized fluctuation analysis and a local cubic-statistic decision.
+      - url: /images/projects/hfdetect/experimental-results.png
+        alt: Three frequency-hopping detection plots showing window-length effects, detection probability versus SNR, and ROC comparison against three algorithms
+        caption: Updated results — the figure compares window lengths, detection probability across SNR, and ROC performance for the proposed detector and three baselines.
+  - title: Unsupervised Surface-Defect Detection
+    type: Industrial Anomaly Detection
+    description: >-
+      This project refines PatchCore for unsupervised surface inspection by modeling normal feature variation in a local tangent space, scoring tangent and orthogonal residuals differently, and correcting regional common-mode residuals. These steps aim to separate meaningful defects from normal appearance variation without requiring defect labels for training.
+    images:
+      - url: /images/projects/ad/figure-01.png
+        alt: Two-dimensional feature-space illustration decomposing a test residual into local tangent and orthogonal components around the normal-data manifold
+        caption: The local tangent space models normal feature variation; the remaining residual is split into tangent and orthogonal components for anomaly scoring.
+      - url: /images/projects/ad/figure-02.png
+        alt: Anisotropic equal-score contours showing a lower penalty along tangent variation than along orthogonal variation
+        caption: Anisotropic residual scoring reduces the penalty for variation along the normal manifold while retaining sensitivity to orthogonal deviations.
+      - url: /images/projects/ad/figure-03.png
+        alt: Patch-feature map divided into regions, with each region subtracting its coordinate-wise median residual
+        caption: Regional common-mode correction subtracts each region's median residual to reduce shared feature shifts across local patches.
+  - title: AI-Assisted Label Annotation
+    type: Annotation Tool
+    description: >-
+      A lightweight annotation assistant that combines open-source vision models such as GroundingDINO for text-guided object proposals and SAM for interactive segmentation, helping annotators create and export labeled datasets more efficiently.
+    images:
+      - url: /images/projects/labelannotation/annotation-workflow.png
+        alt: Annotation tool interface combining GroundingDINO object proposals, SAM segmentation, and dataset export options
+        caption: GroundingDINO proposes objects from text prompts; SAM refines selections into masks before export to common dataset formats.
+
+  - title: Automated Label Inspection
+    type: Computer Vision System
+    description: >-
+      A production-oriented inspection pipeline for small printed labels. It aligns a captured image with its reference, normalizes illumination, suppresses noise, and converts residual differences into an interpretable defect heatmap.
+    images:
+      - url: /images/projects/labeldetect/technical-route.png
+        alt: Label inspection technical route from image acquisition and geometric registration through difference analysis to defect localization
+        caption: 'System route: register the test image to its reference, analyze residual differences, and produce a defect map.'
+      - url: /images/projects/labeldetect/core-equations.png
+        alt: Equations describing geometric matching, illumination normalization, difference suppression, and defect magnitude mapping
+        caption: 'Core operations: compensate for alignment and lighting variation before scoring and localizing label defects.'
+
+  - title: Wire-Harness Sequence Inspection
+    type: Industrial Vision System
+    description: >-
+      A machine-vision system for checking wire order in TWS earphone harnesses. It detects terminals, rectifies the image, extracts wire regions, removes interference, and matches hue and saturation features to recognize wire colors and sequence.
+    images:
+      - url: /images/projects/wiresortdetect/00_structure.png
+        alt: Wire-harness inspection flowchart from image acquisition through terminal and edge detection to wire-sequence output
+        caption: 00 — End-to-end inspection pipeline for image acquisition, terminal detection, rectification, ROI extraction, and wire-color matching.
+      - url: /images/projects/wiresortdetect/01.png
+        alt: Four-stage edge extraction example showing the original image, blue-channel image, morphological edge image, and binarized edge image
+        caption: 01 — Edge extraction stages used to reveal wire boundaries from the captured harness image.
+      - url: /images/projects/wiresortdetect/02_terminal_localization_and_image_correction.png
+        alt: Terminal localization and image-correction stages with interference removal and angle refinement
+        caption: 02 — Terminal localization and image correction refine the connector pose while suppressing wave interference.
+      - url: /images/projects/wiresortdetect/03_morphological_filling.png
+        alt: Morphological filling sequence from boundary mask and seed dilation to the final filled wire region
+        caption: 03 — Morphological filling converts boundary masks into connected regions for robust wire-area extraction.
+      - url: /images/projects/wiresortdetect/04_hs_channel_features.png
+        alt: Hue and saturation histograms used to distinguish wire colors across the harness
+        caption: 04 — H- and S-channel histograms provide color signatures for wire classification and order recognition.
+      - url: /images/projects/wiresortdetect/05.png
+        alt: Wire inspection application interface showing the harness image, color settings, and a successful PASS result
+        caption: 05 — Inspection interface displaying the captured connector and a successful sequence-check result.
+  - title: Mesh-Attachment Vision and Calibration
+    type: Machine Vision & Calibration
+    description: >-
+      An applied vision project for mesh attachment that combines mesh detection and localization, target-region localization, and image-to-workspace calibration. The vision pipeline identifies the mesh and the intended attachment area, then maps image coordinates into the working coordinate frame to support accurate alignment during operation. The video page shows the system running in its real working setup; the image page explains the two localization stages.
+    media_slides:
+      - label: Actual Operation
+        kind: video
+        url: /images/projects/mesh-attachment/field-operation.mp4
+        caption: Actual operation footage — the video shows the mesh-attachment system running in its working setup.
+      - label: Mesh and Target Localization
+        kind: images
+        images:
+          - url: /images/projects/mesh-attachment/mesh-localization.png
+            alt: Mesh inspection image with eight detected mesh positions and their estimated centerlines overlaid
+            caption: Mesh localization — detected mesh elements are indexed and their centerlines are estimated for position tracking.
+          - url: /images/projects/mesh-attachment/target-region-localization.png
+            alt: Machine-view image with target attachment regions localized on two opposing fixtures
+            caption: Target-region localization — the attachment areas on both fixtures are identified to support alignment with the mesh.
 social:
   - label: 邮箱
     url: 'mailto:jianyuexie77@gmail.com'
