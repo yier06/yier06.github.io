@@ -114,3 +114,8 @@ a:hover{color:var(--accent)}
 .image-viewer figcaption{max-width:900px;color:#39423b;font:12px/1.5 var(--mono);text-align:center}
 .image-viewer-close{position:absolute;top:12px;right:14px;width:36px;height:36px;border:1px solid rgba(113,129,116,.45);background:rgba(247,246,242,.76);color:#26332c;font-size:24px;cursor:pointer}
 .image-viewer-close:focus-visible{outline:2px solid #718174;outline-offset:3px}
+.prose .reg-eq{overflow-x:auto;padding:.75em 0;font-size:1.18em}
+.prose .reg-eq math{width:max-content;margin:auto}
+.prose table{display:block;overflow-x:auto;border-collapse:collapse;margin:1.5em 0;font-size:.93em;line-height:1.65}
+.prose th,.prose td{padding:.6em .9em;border-bottom:1px solid var(--line);white-space:nowrap}
+.prose th{background:var(--accent-soft);color:var(--ink)}
