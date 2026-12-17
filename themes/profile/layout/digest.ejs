@@ -1,12 +1,12 @@
 <% const papers = site.data.papers; %>
 <main class="page-wrap collection digest">
   <header class="collection-head">
-    <div><p class="eyebrow">Weekly papers · <%= papers[0].issue || papers[0].date %></p><h1>arXiv Digest</h1></div>
-    <p>Friday picks in computer vision, multimodal learning, and robotics. Ranked by topic relevance. Verify AI summaries against the papers.</p>
+    <div><p class="eyebrow">Week ending · <%= papers[0].window_end || papers[0].date %></p><h1>arXiv Digest</h1></div>
+    <p>Weekly picks in reinforcement learning, multimodal AI, perception, and world models. Check AI summaries against the original papers.</p>
   </header>
   <div class="filters" hidden>
     <div role="group" aria-label="Filter by topic">
-      <% ['All', ...new Set(papers.map(p => p.topic))].forEach((topic, i) => { %>
+      <% ['All', 'Reinforcement Learning', 'Multimodal', 'Perception', 'World Models'].forEach((topic, i) => { %>
         <button type="button" aria-pressed="<%= i === 0 %>" data-topic="<%= i ? topic : '' %>"><%= topic %></button>
       <% }); %>
     </div>
@@ -16,13 +16,13 @@
   <div class="cards">
     <% papers.forEach(function(paper) { %>
       <article class="paper" data-topic="<%= paper.topic %>">
-        <a class="cover" href="https://arxiv.org/html/<%= paper.id %>v1" aria-label="Read online <%= paper.title %>">
+        <a class="cover" href="https://arxiv.org/<%= paper.cover ? 'html/' + paper.id + 'v1' : 'abs/' + paper.id %>" aria-label="Read online <%= paper.title %>">
           <span><%= paper.topic %><small>arXiv / <%= paper.id %></small></span>
           <% if (paper.cover) { %>
             <img src="/images/digest/<%= paper.id %>.webp" alt="<%= paper.title %>" loading="lazy" onerror="this.remove()">
           <% } %>
         </a>
-        <div class="paper-meta"><b>Focus</b> <%= paper.category || paper.topic %> · <%= paper.id %><time><%= paper.date.slice(5) %></time></div>
+        <div class="paper-meta"><b><%= paper.topic %></b> <%= paper.id %><time><%= paper.date.slice(5) %></time></div>
         <h2 lang="en"><a href="https://arxiv.org/abs/<%= paper.id %>"><%= paper.title %></a></h2>
         <p class="lead"><%= paper.summary || paper.highlight %></p>
         <p class="authors"><%= paper.authors %></p>
@@ -36,7 +36,7 @@
         </div>
         <dialog aria-labelledby="title-<%= paper.id %>">
           <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
-          <p class="eyebrow">arXiv · <%= paper.id %> · <%= paper.date %></p>
+          <p class="eyebrow"><%= paper.category %> · arXiv · <%= paper.id %> · <%= paper.date %></p>
           <h2 id="title-<%= paper.id %>"><%= paper.title %></h2>
           <p class="authors"><%= paper.authors %></p>
           <% if (paper.summary) { %><h3>In brief</h3><p><%= paper.summary %></p><% } %>

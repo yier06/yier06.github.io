@@ -1,135 +1,169 @@
 [
   {
-    "id": "2612.25045",
-    "title": "NavMoments: Benchmarking Open-World Navigation Reasoning in Vision-Language Models",
+    "id": "2612.19776",
+    "edition": "rl-mm-perception-world-v1",
+    "title": "Smart Laziness Makes Efficient Spatial Intelligence: Exploring View Compensation for Spatial MLLMs",
     "topic": "Multimodal",
-    "category": "cs.CV",
-    "date": "2026-12-16",
-    "authors": "Zeyu Jiang, Xinhao Liu, Yubin Kuang, Yunsheng Tian, Jiayuan Mao, Jitendra Malik, Chen Feng",
-    "abstract": "Vision-language models (VLMs) are increasingly used for robot navigation, yet evaluating them in the open world remains difficult: indoor simulations lack real-world visual complexity, real-robot trials are costly to scale, and episode-level success rates hide individual decision errors. We introduce NavMoments, a benchmark that decomposes navigation into step-level decisions across three core questions: where the robot can go now, where it should go next, and whether it remains on track. NavMoments spans six tasks and over 10K questions drawn from both real-world recordings and indoor simulators. To evaluate open-ended path planning without relying on reference trajectories, we annotate about 20K real frames with layered image-space masks of traversable terrain, embodiment-specific obstacles, and occluded ground. Evaluating sixteen proprietary and open-weight VLMs, we find that while simulation broadly preserves model rankings, it obscures critical failure modes that emerge on real footage. In real scenes, only six models outperform image-blind baselines across all tasks, and the strongest open-weight models still trail leading proprietary ones by 14 to 38 percentage points. Even the top-performing models frequently fail on partially occluded paths and need an estimated 6 to 110 seconds per decision, highlighting challenges in accurate open-world reasoning and real-time deployment.",
-    "highlight": "We introduce NavMoments, a benchmark that decomposes navigation into step-level decisions across three core questions: where the robot can go now, where it should go next, and whether it remains on track.",
-    "cover": true,
+    "score": 21,
     "tags": [
-      "vision-language",
-      "navigation",
-      "benchmark"
+      "mllms",
+      "policy-learning",
+      "spatial"
     ],
-    "summary": "NavMoments tests how vision-language models reason about navigation one step at a time. It asks where a robot can go, where it should go next, and whether it is still on course."
+    "category": "cs.CV",
+    "date": "2026-12-12",
+    "issue": "2026-12-18",
+    "window_end": "2026-12-16",
+    "abstract": "Recent multimodal large language models (MLLMs) can acquire spatial cues from ordinary RGB videos, but effective spatial understanding requires sufficient evidence across viewpoints. Existing methods either rely on external 3D or 2.5D inputs or sample only a limited number of complete RGB frames under the MLLM visual-token budget, omitting intermediate observations that may reveal new objects, surfaces, and geometric relations. We propose Spatial-VCD, a visual-token-efficient framework that introduces View-Compensated Delta for denser video observation. Spatial-VCD applies full 2D visual encoding only to uniformly sampled keyframes and represents intermediate-frame geometry with compact delta tokens. It predicts structured affine parameters from adjacent-frame pose representations, conditions reference geometry tokens, and retains high-scoring target tokens with one residual token. The resulting keyframe and delta representations reduce the visual context passed to the MLLM while incorporating more observations. Across standard 3D spatial benchmarks, Spatial-VCD achieves the highest reported VSI-Bench average and strong or leading results across the remaining benchmarks. End-to-end profiling shows fewer visual tokens, lower latency, and higher scene throughput than 16-frame sampling baselines. Matched SFT and GRPO comparisons indicate a contribution from delta modeling beyond reinforcement learning, while component analyses support view compensation and score-based delta selection. Code is available at https://github.com/ZhenyuLU-Heliodore/Spatial-VCD",
+    "highlight": "We propose Spatial-VCD, a visual-token-efficient framework that introduces View-Compensated Delta for denser video observation.",
+    "authors": "Zhenyu Lu, Liupeng Li, Haoqian Kang, Ying Luo, Chengkai Zhuang, Ke Chen, Jinpeng Wang",
+    "cover": true,
+    "summary": "Spatial-VCD encodes a few video keyframes in full and represents the geometry between them with compact delta tokens. This lets multimodal models observe more viewpoints within a fixed visual token budget."
   },
   {
-    "id": "2612.25141",
-    "title": "SafeUMM: Safety Alignment of Unified Multimodal Models with Learned Refinement and Utility-Aware Rewards",
+    "id": "2612.20272",
+    "edition": "rl-mm-perception-world-v1",
+    "title": "Hierarchical Reinforcement Learning with Temporally-extended Latent Action World Models",
+    "topic": "World Models",
+    "score": 21,
+    "tags": [
+      "world-models",
+      "policy-learning",
+      "github"
+    ],
+    "category": "cs.LG",
+    "date": "2026-12-12",
+    "issue": "2026-12-18",
+    "window_end": "2026-12-16",
+    "abstract": "World Models enable counterfactual reasoning and planning but struggle in long horizon tasks because prediction errors compound over the horizon. Temporal abstraction can mitigate these errors by simply requiring fewer consecutive predictions for a given horizon. We propose a Temporally-extended Latent Action World Model (Te-LAWM) and present a hierarchical model-based framework for goal-conditioned reinforcement learning that leverages it to generate subgoals for a value-based model-free policy. Our temporally-extended latent action model learns a multi-step action abstraction, a multi-step dynamics model conditioned on these abstract actions (the Te-LAWM), and a prior policy over the actions within a single objective. Subgoal planning is done by rolling out the prior policy within the Te-LAWM. We study the capabilities of our framework compared to representative model-based and model-free approaches for solving long-horizon tasks. Our approach matches or outperforms baselines in a variety of navigation and manipulation tasks, and does so by a large margin in long-horizon tasks that require stitching. Ablations show that autoregressive subgoal generation allows the agent to stitch together experience from different trajectories, and that temporal action abstraction is essential for scaling world model predictions to long horizons and large action spaces.",
+    "highlight": "We propose a Temporally-extended Latent Action World Model (Te-LAWM) and present a hierarchical model-based framework for goal-conditioned reinforcement learning that leverages it to generate subgoals for a value-based model-free policy.",
+    "authors": "Dan Haramati, Chandradithya S Jonnalagadda, Akhil Bagaria, George Konidaris",
+    "cover": true,
+    "summary": "Te-LAWM learns actions that span multiple time steps. A planner rolls them out in a world model to propose subgoals for a lower-level policy, reducing the number of predictions needed for long tasks."
+  },
+  {
+    "id": "2612.18338",
+    "edition": "rl-mm-perception-world-v1",
+    "title": "WorldTriage: Typed Evidence Repair for Multimodal World Models",
+    "topic": "World Models",
+    "score": 20,
+    "tags": [
+      "world-models",
+      "multimodal",
+      "World Models"
+    ],
+    "category": "cs.CV",
+    "date": "2026-12-11",
+    "issue": "2026-12-18",
+    "window_end": "2026-12-16",
+    "abstract": "A corrupted multimodal observation can distort a world model's belief and its predicted future. Noise, semantic conflict, delay, and staleness require different responses, and some repairs are unsupported by available evidence. We introduce WorldTriage, a belief-conditioned inference-time repair layer for frozen multimodal world models whose declared scope is local embedding noise and anchored suffix conflict. WorldTriage separates whether to intervene from how to repair. An event head uses the predictive prior and innovation to route local noise to temporal shrinkage; a set-level head localizes a conflicting suffix and routes it to a last-trusted estimator. Corrected evidence is re-filtered before rollout; low-confidence decisions and invalid anchors follow an exact identity path. Under a strictly causal feature protocol and across three independently trained EPIC-KITCHENS-100 models, WorldTriage reduces semantic-conflict rollout risk by 1.095 nats and improves future video/audio R@1 by 4.36/12.23 percentage points, with every per-model video-bootstrap interval above zero. The gains transfer to AVE, posterior-mean belief propagation, Transformer-encoder world models, off-grid suffix boundaries, and simultaneous noise and conflict, and they carry over to action anticipation. Swapping the type-specific estimators turns the conflict and joint gains negative, confirming that failure-to-repair matching is essential. WorldTriage thus repairs supported corruptions at test time while leaving unsupported cases unchanged.",
+    "highlight": "We introduce WorldTriage, a belief-conditioned inference-time repair layer for frozen multimodal world models whose declared scope is local embedding noise and anchored suffix conflict.",
+    "authors": "Yupeng Tang",
+    "cover": true,
+    "summary": "WorldTriage checks whether incoming evidence conflicts with the predictions of a frozen multimodal world model. It applies different corrections to local noise and conflicting observations, leaving the input unchanged when evidence is insufficient."
+  },
+  {
+    "id": "2612.20859",
+    "edition": "rl-mm-perception-world-v1",
+    "title": "CogSpace: Unleashing Spatial Intelligence in MLLMs via Decoupled Cognitive Agent",
     "topic": "Multimodal",
-    "category": "cs.CV",
-    "date": "2026-12-16",
-    "authors": "Viet Nguyen, Chi Tran, Anh Nguyen, Vishal M. Patel",
-    "abstract": "Unified multimodal models (UMMs) integrate multimodal understanding and image generation within a single model, but improving safety across both capabilities while preserving utility remains challenging. Our analysis shows that directly optimizing both tasks with GRPO and safety rewards improves understanding safety but does not improve image safety, whereas zero-shot prompt rewriting improves image safety but weakens generation quality on benign prompts. We propose SafeUMM, a safety alignment framework for UMMs that combines learned prompt refinement with utility-aware reward design. SafeUMM uses the model's understanding ability to rewrite harmful generation requests into safer alternatives before image synthesis, while leaving benign requests unchanged. To guide this process, we design rewards that balance safety with helpfulness, preservation of benign intent, and image faithfulness. These rewards discourage the model from achieving safety by discarding useful content. Understanding, refinement, and generation are jointly optimized with GRPO using separate advantages for each branch. Experiments on Janus-Pro and BAGEL show that SafeUMM improves safety in both understanding and generation while largely preserving their general capabilities.",
-    "highlight": "We propose SafeUMM, a safety alignment framework for UMMs that combines learned prompt refinement with utility-aware reward design.",
-    "cover": true,
+    "score": 20,
     "tags": [
-      "safety",
-      "alignment",
-      "multimodal"
+      "mllms",
+      "spatial",
+      "github"
     ],
-    "summary": "SafeUMM pairs a learned prompt editor with rewards that account for both safety and usefulness. The goal is to make unified multimodal models safer while preserving their ability to answer legitimate requests."
+    "category": "cs.AI",
+    "date": "2026-12-13",
+    "issue": "2026-12-18",
+    "window_end": "2026-12-16",
+    "abstract": "Building upon Multimodal Large Language Models (MLLMs), visual agents have attracted much attention in the 3D spatial intelligence research community. However, existing works typically expose low-level computer vision APIs and complex geometric calculations directly to MLLMs, resulting in severe coupling among perception, reasoning, and computation, and thus limiting generalization performance. To address this challenge, we propose an agent framework CogSpace that adopts a deep decoupling scheme and fundamentally aligns with processes of human spatial cognition. In particular, we first introduce Spatial Mirror, an external, interactively constructed metric-level 3D representation module that explicitly simulates human mental modeling to provide a globally consistent physical foundation. Furthermore, we design a suite of spatial cognitive primitives that abstract away low-level geometric operations and form the required spatial abilities for subsequent reasoning. This empowers the agent to formulate logical planning as programmatic pseudocode in a manner more closely aligned with human cognitive logic, while deterministic computation is delegated to an execution engine. Experiments across seven benchmarks demonstrate that CogSpace, equipped with a novel motion-aware spatially uniform keyframe sampling strategy for optimal multi-view observation, achieves SOTA or highly competitive results, with gains on several evaluated spatial reasoning tasks.",
+    "highlight": "To address this challenge, we propose an agent framework CogSpace that adopts a deep decoupling scheme and fundamentally aligns with processes of human spatial cognition.",
+    "authors": "Haolin Yu, Yingming Li",
+    "cover": true,
+    "summary": "CogSpace builds an external 3D representation called Spatial Mirror. Its reasoning agent uses high-level spatial operations while dedicated modules handle perception and geometry."
   },
   {
-    "id": "2612.25130",
-    "title": "KAAN: Kolmogorov-Arnold attention network for medical image segmentation",
-    "topic": "Detection",
-    "category": "cs.CV",
-    "date": "2026-12-16",
-    "authors": "Dalia Alzu'bi, A. Ben Hamza",
-    "abstract": "Medical image segmentation remains a fundamental yet challenging task in computer-assisted diagnosis due to the inherent complexity of anatomical structures, variability in imaging modalities, and the presence of noise and artifacts. These challenges are further exacerbated by heterogeneous backgrounds and irregular object boundaries. To address these issues, we propose a novel U-shaped Kolmogorov-Arnold Attention Network (KAAN) architecture that synergistically integrates convolutional feature extraction with attention-guided Kolmogorov-Arnold network (AttenKAN) blocks. Each AttenKAN block is comprised of a global-local attention mechanism that balances local precision with global awareness, and a DualKAN module that captures anisotropic spatial relationships along width and height dimensions, improving segmentation of elongated or irregular structures, in conjunction with a KAN layer that provides a universal function approximation using Bernstein polynomial basis functions, enhancing nonlinear expressiveness. Extensive quantitative and qualitative evaluations across five publicly available datasets encompassing diverse modalities demonstrate that KAAN consistently achieves state-of-the-art performance, outperforming recent baselines, while maintaining computational efficiency.",
-    "highlight": "To address these issues, we propose a novel U-shaped Kolmogorov-Arnold Attention Network (KAAN) architecture that synergistically integrates convolutional feature extraction with attention-guided Kolmogorov-Arnold network (AttenKAN) blocks.",
-    "cover": true,
+    "id": "2612.26856",
+    "edition": "rl-mm-perception-world-v1",
+    "title": "GigaBrain-R0: Recursive Self-Improvement-Empowered Online RL for Precise Robotic Manipulation",
+    "topic": "Reinforcement Learning",
+    "score": 20,
     "tags": [
-      "attention",
-      "segmentation",
-      "Detection"
-    ],
-    "summary": "KAAN combines convolutional features with attention-guided Kolmogorov-Arnold networks in a U-shaped architecture for medical image segmentation."
-  },
-  {
-    "id": "2612.25148",
-    "title": "ReSight: Agentic Tracking for Referring Video Object Segmentation",
-    "topic": "Detection",
-    "category": "cs.CV",
-    "date": "2026-12-16",
-    "authors": "Ardalan Aryashad, Parsa Razmara, Tina Khezresmaeilzadeh, Sajjad Ghiasvand, Seyedarmin Azizi",
-    "abstract": "Referring video object segmentation aims to segment and follow the object described by a sentence throughout a video. A tracker must preserve the target's identity through motion, disappearance, and interactions with similar objects, since a mistaken association can persist across many frames. We present a training-free agentic framework that equips a multimodal large language model with tools to look, track, and reconsider. The agent combines visual inspection, point-based mask editing, track propagation, and editable written memory to follow the original referring expression. Current predictions and a short visual history inform its decisions, while its notes record observations, uncertainty, and plans for subsequent checks. It can review a corrected mask, reconsider its target choice, mark the target as absent, and choose when to inspect again. The tracker produces a mask for every frame between inspections. During inference, the agent uses only current and past observations, receives no annotations, and cannot revise predictions already emitted. Unlike approaches that select evidence from the complete video before answering, our framework allows the agent to reconsider its track as the video unfolds. We evaluate the framework on ReasonVOS, MeViS, and Long-RVOS. The framework achieves 79.6% J&F on ReasonVOS, 88.1% on MeViS, and 77.1% on Long-RVOS. In a controlled study on a set of ReasonVOS videos with Qwen3-VL-8B, later decisions yield an absolute J&F gain of 7.5 percentage points over propagating the same initial selection without further intervention. This result highlights the value of revisiting target identity and acting on new visual evidence throughout a video.",
-    "highlight": "We present a training-free agentic framework that equips a multimodal large language model with tools to look, track, and reconsider.",
-    "cover": true,
-    "tags": [
-      "segmentation",
-      "tracking",
-      "Detection"
-    ],
-    "summary": "ReSight gives a multimodal model tools to find a target, track it through video, and revisit uncertain decisions. It segments objects described in natural language without additional training."
-  },
-  {
-    "id": "2612.24999",
-    "title": "Hierarchical Policy Learning for Dexterous Manipulation: Status and Future",
-    "topic": "Robotics",
-    "category": "cs.RO",
-    "date": "2026-12-16",
-    "authors": "Yunsong Zhou, Kailin Li, Xiaosong Jia, Xuekun Jiang, Hangxu Liu, Chaojian Shi, Kaipeng Fang, Jinchuan Shi, Kaifeng Zhang, Yunzhe Pan, Guanqi He, Xinyu Chen, Letian Wang, Jianyu Chen, Lixin Xu, Hongyang Li, Dong Wang, Lue Fan, Lixin Yang, Hongzi Zhu, Minyi Guo, Cewu Lu, Junchi Yan, Yugang Jiang, Zhaoxiang Zhang, Bin Zhao, Weinan Zhang",
-    "abstract": "Modeled on the human hand, multi-fingered dexterous hands can directly reuse the tools and manipulation strategies designed for human hands, and are therefore regarded as the key end effector for general-purpose embodied manipulation, whether mounted on humanoid robots or on robot arms. In recent years, simulation-based reinforcement learning, learning from demonstration, and foundation models such as vision-language-action (VLA) models and world action models (WAMs) have each driven the development of dexterous manipulation; however, these works act on different levels of the system, and existing surveys have rarely examined them from a system perspective. This survey divides a dexterous manipulation system into System~2 for task decision-making, System~1 for motion generation, and System~0 for contact execution. We review representative methods at each layer and the interfaces linking adjacent layers, then examine how task annotations, motion trajectories and contact data support training at each layer. On this basis, we put forward three views: a dexterous manipulation system should be layered by responsibility and feedback-loop structure, with System~1 and System~0 separated by the interaction-feedback loop and System~2 and System~1 separated by responsibility; the capability bottleneck of dexterous manipulation is moving down from task understanding at the upper layers to contact execution at the lowest layer; and contact data will become the key resource constraining further progress. Finally, we discuss the construction of a reusable contact-execution layer and the corresponding data and evaluation infrastructure, with the aim of informing future research.",
-    "highlight": "Modeled on the human hand, multi-fingered dexterous hands can directly reuse the tools and manipulation strategies designed for human hands, and are therefore regarded as the key end effector for general-purpose embodied manipulation, whether mounted on humanoid robots or on robot arms.",
-    "cover": true,
-    "tags": [
-      "manipulation",
-      "Robotics"
-    ],
-    "summary": "This survey reviews hierarchical policies for dexterous manipulation. It examines how high-level decisions translate into fine-grained control of a robotic hand."
-  },
-  {
-    "id": "2612.25122",
-    "title": "RoboRSIBench: Benchmarking Recursive Self-Improvement in Embodied Agents",
-    "topic": "Robotics",
-    "category": "cs.RO",
-    "date": "2026-12-16",
-    "authors": "Weiye Hu, Baijun Chen, Zhangzheng Tu, Chen Jing, Zeming Yang, Zihuan Peng, Zanxin Chen, Yuhao Wang, Shengfang Zhai, Zihan Yang, Jiaheng Zhang, Mingyu Ding, Weinan Zhang, Xiaokang Yang, Yao Mu",
-    "abstract": "Foundation models enable embodied agents to improve through physical interaction by iteratively refining their own code, skills, or memory -- a capability known as recursive self-improvement (RSI). However, rising success rates on a repeatedly practiced task can reflect narrow trajectory memorization rather than generalizable competence. To separate transferable capability growth from single-task overfitting, we introduce RoboRSIBench, a benchmark and evaluation framework for embodied RSI. Built on continuous simulation environments, RoboRSIBench comprises 30 dynamic, time-critical, and mobile manipulation tasks across kitchen, biological laboratory, and supermarket domains, organized into a three-tier skill-dependency directed acyclic graph (DAG) with fine-grained physical verification. Under a two-stage Playground-Exam protocol, agents allocate a 6,000-control-step practice budget with graded reset feedback, freeze updated experience as versioned snapshots, and undergo isolated single-attempt evaluation. By contrasting Zero-Shot, Direct Practice, and DAG Transfer across two representative RSI agents -- EmbodiedEvo and RPent -- RoboRSIBench reveals when autonomous practice produces reusable skills versus brittle specialization. Project page: https://scalelab-evolve.github.io/roborsibench.github.io.",
-    "highlight": "To separate transferable capability growth from single-task overfitting, we introduce RoboRSIBench, a benchmark and evaluation framework for embodied RSI.",
-    "cover": true,
-    "tags": [
+      "online-rl",
       "embodied",
-      "benchmark",
-      "Robotics"
+      "github"
     ],
-    "summary": "RoboRSIBench tests whether embodied agents can transfer skills gained through repeated self-improvement to other tasks. It separates transferable progress from overfitting to a single task."
+    "category": "cs.RO",
+    "date": "2026-12-16",
+    "issue": "2026-12-18",
+    "window_end": "2026-12-16",
+    "abstract": "Precise robotic manipulation requires adapting learned skills to the poses, contacts, and execution errors encountered in deployment. We present GigaBrain-R0, a flexible and effective online reinforcement learning framework for precise robotic manipulation that supports both Human-in-the-Loop (HIL) and Agent-in-the-Loop (AIL), with AIL enabling Recursive Self-Improvement (RSI). For robotic RSI, we use a fixed GPT-6 Astra supervisor to assess task outcomes, reset the scene and robot arm, and handle unexpected states, enabling continuous experience collection and autonomous evolution. GigaBrain-R0 consists of two stages: offline preparation and online learning. During offline preparation, joint action and task-progress supervision establishes a manipulation prior, reusable task features, and progress estimates. Online learning freezes the VLA and progress branch and updates a lightweight actor-critic from new interaction. Training-time real-time chunking (RTC) conditions subsequent action generation on committed commands after online adjustment, allowing inference and execution to overlap. Experiments cover five precise manipulation tasks across multiple robot platforms, including the AgileX PiPER, AgileX PiPER-X, and Maker H01. All reported online runs reach a trailing window of 10 successful attempts, first attained between episodes 27 and 49. As a demonstration of performance, we performed at least 10 consecutive trials for each task, achieving a success rate close to 100% across all tasks. Recorded RSI sequences further demonstrate repeated practice, scene-dependent resets, and exception handling. The results demonstrate that the proposed framework can improve precise robotic manipulation through continuous interaction under both human supervision and autonomous supervision. Training code will be released.",
+    "highlight": "We present GigaBrain-R0, a flexible and effective online reinforcement learning framework for precise robotic manipulation that supports both Human-in-the-Loop (HIL) and Agent-in-the-Loop (AIL), with AIL enabling Recursive Self-Improvement (RSI).",
+    "authors": " GigaBrain Team, Angen Ye, Guan Huang, Hengyu Zhong, Kai Liu, Lv Feng, Pengfei Yi, Weijie Ke, Xiaofeng Wang, Xinze Chen, Yang Wang, Yifei Nie, Yun Ye, Zheng Zhu",
+    "cover": true,
+    "summary": "GigaBrain-R0 adapts robotic manipulation skills through online reinforcement learning. After offline preparation, a human or an automated supervisor can guide experience collection as the robot encounters new poses and contacts."
   },
   {
-    "id": "2612.24560",
-    "title": "On-the-Fly S3D: Online Open-Vocabulary Semantic 3D Reconstruction from UAV Imagery",
-    "topic": "Vision",
-    "category": "cs.CV",
-    "date": "2026-12-16",
-    "authors": "Chunyu Dou, Yifei Yu, Tengfei Wang, Zongqian Zhan, Xin Wang",
-    "abstract": "Online semantic 3D reconstruction from UAV imagery is vital for time-critical applications, yet existing methods struggle to balance geometric precision, 3D semantic accuracy, and computational efficiency for large-scale UAV images. In this paper, we present On-the-Fly S3D, an online, near real-time framework for open-vocabulary semantic 3D reconstruction from UAV RGB images. Our approach first employs online SfM constraints to align monocular depth predictions into a global unified scale, enabling incremental TSDF fusion for online dense reconstruction. Concurrently, each newly incoming image's 2D semantic score maps derived from an open-vocabulary segmentation model are projected onto the reconstructed 3D geometry. By enforcing depth consistency and local visibility constraints during multi-view semantic fusion, we effectively suppress noise from depth errors and occlusions. Evaluated on three large-scale STPLS3D scenes, our On-the-Fly S3D achieves significantly superior semantic accuracy and higher processing speeds compared to existing online baselines. Project page: https://on-the-fly-s3d.pages.dev/.",
-    "highlight": "In this paper, we present On-the-Fly S3D, an online, near real-time framework for open-vocabulary semantic 3D reconstruction from UAV RGB images.",
-    "cover": true,
+    "id": "2612.20130",
+    "edition": "rl-mm-perception-world-v1",
+    "title": "Probe-Guided Reinforcement Learning for Vision-Language Models",
+    "topic": "Reinforcement Learning",
+    "score": 19,
     "tags": [
-      "3d-reconstruction",
-      "Vision"
+      "reinforcement-learning",
+      "multimodal",
+      "Reinforcement Learning"
     ],
-    "summary": "On-the-Fly S3D reconstructs a 3D scene from drone imagery as frames arrive. It combines camera tracking, depth estimates, and open-vocabulary segmentation to label the scene in near real time."
+    "category": "cs.CV",
+    "date": "2026-12-12",
+    "issue": "2026-12-18",
+    "window_end": "2026-12-16",
+    "abstract": "Vision-language models (VLMs) frequently hallucinate, generating objects, attributes, and relations that are not grounded in the input image. Although reinforcement learning (RL) has emerged as a promising mitigation strategy, existing methods rely on costly external reward signals, such as LLM judges, object detectors, or human annotations, that typically only score responses globally. In this work, we introduce SPIRO (Self-Probe Internal Reward Optimisation), a novel framework that trains lightweight probes on a frozen model's activations and uses them as token-span rewards for RL fine-tuning via Group Relative Policy Optimization (GRPO). On average across five VLMs from three model families, we show that SPIRO is highly effective and generalizable, where it reduces hallucinations by 37.14% on MSCOCO. Furthermore, it demonstrates strong cross-dataset generalization, achieving an average hallucination reduction of 32.23% on out-of-distribution images from DOCCI. We also show that probes trained on MSCOCO transfer seamlessly as reward models when RL fine-tuning on DOCCI and Open Images, yielding a 42.59% and 41.14% reduction in hallucinations respectively. Notably, SPIRO achieves these results using only 1,200 images and 300 training steps, offering a highly data and compute-efficient framework that outperforms existing mitigation techniques. Beyond image captioning, SPIRO extends to visual question-answering tasks, significantly improving the reliability of object existence predictions and multimodal reasoning. To our knowledge, SPIRO is the first framework to repurpose interpretability probes as intrinsic RL rewards, establishing a highly efficient new paradigm for grounding large vision-language models.",
+    "highlight": "In this work, we introduce SPIRO (Self-Probe Internal Reward Optimisation), a novel framework that trains lightweight probes on a frozen model's activations and uses them as token-span rewards for RL fine-tuning via Group Relative Policy Optimization (GRPO).",
+    "authors": "Sathwik Reddy, Arihant Rastogi, Hari Aakash K, Khai-Nguyen Nguyen, Ponnurangam Kumaraguru, Chirag Agarwal",
+    "cover": true,
+    "summary": "SPIRO trains lightweight probes on a frozen vision-language model’s activations. These probes score individual spans of generated text, giving GRPO a more localized reward signal for reducing hallucinations."
   },
   {
-    "id": "2612.24569",
-    "title": "Design2Real: Programmable Indoor Walkthrough Video Generation from Floor Plans",
-    "topic": "Vision",
-    "category": "cs.CV",
-    "date": "2026-12-16",
-    "authors": "Chenxi Song, YuJie Yan, Jiuyun Zhang, Zirui Li, Minghui Hu, Chi Zhang",
-    "abstract": "Video generation models show strong potential for architectural visualization and interior design, motivating floor-plan-conditioned indoor walkthrough generation from 2D layouts, style prompts, and optional furniture references. However, existing layout- and reference-conditioned generators rely on sparse 2D cues that suffer 3D layout drift under large viewpoint changes, incur cross-object interference under multi-reference conditioning, and lose historical object appearances beyond finite context windows. To address these challenges jointly, we present Design2Real, coupling a coding agent with a pretrained reference-to-video model around a verifiable, editable 3D scene program. First, to enforce view-consistent 3D geometry, agent-driven 3D scene programming converts 2D floor plans into deterministically verified 3D box programs rendered into Depth-UV-Front (DUVF) proxy videos (depth, surface semantics, and front-face orientations), enabling accurate camera/layout control and localized edits. Second, to customize furniture appearances without cross-object interference, region-routed reference conditioning adapts the backbone via LoRA, keeping reference image tokens globally readable while routing each object's text line and reference binding to its 2D projected region under regional supervision. Third, to prevent cross-clip appearance drift, a training-free object-centric revisit memory caches generated furniture appearances by persistent 3D IDs and re-injects them as references upon revisit. Across real indoor captures and 36 floor-plan designs, Design2Real cuts camera pose errors by 42% to 46% and doubles 3D layout mIoU (0.400 vs. 0.199) over the state-of-the-art layout-conditioned generator LIFT, raises floor-plan layout mIoU by up to 48%, and substantially improves multi-object reference fidelity and revisit consistency.",
-    "highlight": "To address these challenges jointly, we present Design2Real, coupling a coding agent with a pretrained reference-to-video model around a verifiable, editable 3D scene program.",
-    "cover": true,
+    "id": "2612.16723",
+    "edition": "rl-mm-perception-world-v1",
+    "title": "SOPAN: Turning Scene Understanding into Aerial Object Navigation",
+    "topic": "Perception",
+    "score": 17,
     "tags": [
-      "video-generation",
-      "Vision"
+      "scene-understanding",
+      "multimodal",
+      "Perception"
     ],
-    "summary": "Design2Real turns floor plans into editable 3D scene programs. A coding agent and a reference-to-video model use that structure to generate indoor walkthroughs."
+    "category": "cs.RO",
+    "date": "2026-12-10",
+    "issue": "2026-12-18",
+    "window_end": "2026-12-16",
+    "abstract": "Aerial object-goal navigation requires an unmanned aerial vehicle (UAV) to find and reach a language-described target in an unfamiliar environment. Existing approaches use semantic maps, spatial memory, or visual reasoning to guide search. However, promising scene cues alone do not specify what further visual evidence to seek or where to acquire it. We introduce Semantic Observation Planning for Aerial Navigation (SOPAN), a framework that connects scene understanding to navigation through purposeful investigations. Evidence-grounded search hypotheses turn contextual and local cues into investigations with explicit spatial support and observation purposes, enabling local inspection without a reliable target detection. Intent-conditioned spatial construction turns these investigations into feasible flight and viewing goals for exploration, inspection, and approach. By constructing search goals before selection, it enables a vision-language model (VLM) to compare concrete observation options using predicted viewing conditions and travel costs. Using frozen VLMs without navigation-policy training, SOPAN achieves a success rate (SR) of 45.84% and success weighted by path length (SPL) of 32.89% on UAV-ON, substantially exceeding previously reported results.",
+    "highlight": "We introduce Semantic Observation Planning for Aerial Navigation (SOPAN), a framework that connects scene understanding to navigation through purposeful investigations.",
+    "authors": "Yanjin Wu, Jianqiang Xiao, Xiang Deng, Guangyang Li, Wenbiao Yan, Liqiang Nie",
+    "cover": true,
+    "summary": "SOPAN turns visual scene cues into questions about where a language-described target might be. It plans which viewpoints would provide useful evidence and translates them into flight and viewing goals."
+  },
+  {
+    "id": "2612.16212",
+    "edition": "rl-mm-perception-world-v1",
+    "title": "IRSTD-Agent: From Visual Perception to Interactive Cognition of Infrared Small Targets",
+    "topic": "Perception",
+    "score": 16,
+    "tags": [
+      "visual-perception",
+      "Perception"
+    ],
+    "category": "cs.CV",
+    "date": "2026-12-10",
+    "issue": "2026-12-18",
+    "window_end": "2026-12-16",
+    "abstract": "Infrared small target detection (IRSTD) aims to accurately identify targets embedded in complex backgrounds from infrared images. However, existing IRSTD methods typically remain confined to perceiving target locations and morphology from visual inputs, with limited capability for semantic interpretation of the detected targets. Moreover, current perception paradigms generally follow a static output formulation, but fail to support adaptive analysis and reasoning in response to diverse task requirements. To overcome these problems, we propose IRSTD-Agent, a novel agentic IRSTD framework that extends conventional visual perception toward interactive cognition of infrared small targets. Specifically, IRSTD-Agent employs a joint perception module to provide reliable visual-linguistic observations that support reasoning and planning by a pretrained large language model (LLM) controller and subsequent action execution. First, we adopt a structured reference generation strategy to enrich existing IRSTD datasets with concise captions concerning target attributes and background context. Building upon this, we design a reciprocal multi-task learning scheme to facilitate coordinated training of the detection and captioning branches for joint perception of infrared small targets. Moreover, a deformable spatio-temporal attention mechanism is introduced to further enhance target-background discriminability through adaptive aggregation of target-discriminative information. At inference time, task-adaptive interpretation and analysis of the targets can be conducted through interactive user instructions, enabling deeper cognition beyond static perception. Extensive experiments demonstrate that the proposed agentic IRSTD framework achieves leading performance on both detection and captioning tasks, while effectively enabling interactive cognition of the detected targets under diverse task requirements.",
+    "highlight": "To overcome these problems, we propose IRSTD-Agent, a novel agentic IRSTD framework that extends conventional visual perception toward interactive cognition of infrared small targets.",
+    "authors": "Yimin Fu, Songbo Wang, Baicheng Pan, Shangke Ouyang, Zhunga Liu, Michael K. Ng",
+    "cover": true,
+    "summary": "IRSTD-Agent connects an infrared small-target perception module to a language model. This lets users ask follow-up questions about targets and request different analyses of the same scene."
   }
 ]

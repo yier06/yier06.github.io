@@ -17,27 +17,37 @@ ARXIV = '{http://arxiv.org/schemas/atom}'
 SEARCH = '{http://a9.com/-/spec/opensearch/1.1/}'
 PAGE = 500
 PER_TOPIC = 2
-# Each topic has a focused expression and a broader fallback expression.
+# This archive version keeps the old topic mix out of subsequent deployments.
+EDITION = 'rl-mm-perception-world-v1'
+EXCLUDE = (r'industrial (?:visual |surface |image |product )?(?:anomal\w*|inspect\w*|defect\w*|quality control)|'
+           r'(?:surface |visual |manufacturing )?defect (?:detection|segmentation|localization|inspection)|'
+           r'(?:visual|surface) anomaly (?:detection|localization)|patchcore|mvtec(?:.ad)?')
 TOPICS = {
-    'Detection': (r'industrial (?:anomaly|defect|inspection)|visual anomaly|defect (?:detection|segmentation)|surface defect|patchcore|mvtec|visa dataset',
-                  r'anomaly detection|object detection|instance segmentation|semantic segmentation|few.shot segmentation|small object'),
-    'Vision': (r'image matching|feature matching|dense matching|local feature|visual correspondence|optical flow|camera calibration|relative pose',
-               r'3d reconstruction|depth estimation|self.supervised visual|visual tracking|visual representation'),
-    'Multimodal': (r'multimodal large language|vision.language model|visual reasoning|mllms?|vlms?|visual grounding',
-                   r'vision.language|multi.modal|multimodal|visual question answering'),
-    'Robotics': (r'vision.language.action|vlas?|robotic manipulation|robot manipulation|embodied reasoning|robot learning',
-                 r'robots?|robotics|robotic|embodied|locomotion|grasping'),
+    'Reinforcement Learning': (
+        r'reinforcement learning|policy optimi[sz]ation|actor.critic|offline rl|online rl|rlvr|rlhf|grpo|ppo',
+        r'policy gradient|reward model\w*|reward shaping|preference optimi[sz]ation|q.learning|rl'),
+    'Multimodal': (
+        r'multimodal large language models?|vision.language models?|multimodal reasoning|mllms?|vlms?|vision.language.action',
+        r'vision.language|multi.modal|multimodal|visual question answering|visual reasoning|visual grounding|vlas?'),
+    'Perception': (
+        r'3d perception|spatial perception|scene understanding|embodied perception|visual perception|spatial understanding|depth estimation|3d scene|3d occupancy|scene flow|active perception|multimodal perception',
+        r'sensor fusion|perception|3d reconstruction|object tracking|visual odometry|point clouds?|multi.view stereo|spatial reasoning'),
+    'World Models': (
+        r'world models?|world modeling|world modelling|world simulators?|latent dynamics models?|action.conditioned video',
+        r'predictive world|learning dynamics|dynamics prediction|interactive video generation|environment simulators?'),
 }
 PRIORITY = {
-    'Detection': r'industrial anomaly|industrial inspection|visual anomaly|defect detection|defect segmentation',
-    'Vision': r'image matching|feature matching|dense matching|visual correspondence|camera calibration|relative pose',
-    'Multimodal': r'visual grounding|visual reasoning|multimodal large language',
-    'Robotics': r'robotic manipulation|robot manipulation|grasping|robot learning',
+    'Reinforcement Learning': r'reinforcement learning|policy optimi[sz]ation|rlvr|grpo|ppo|offline rl|online rl',
+    'Multimodal': r'multimodal reasoning|vision.language models?|multimodal large language models?|mllms?|vlms?',
+    'Perception': r'3d perception|spatial perception|embodied perception|visual perception|scene understanding|3d scene|spatial understanding',
+    'World Models': r'world models?|world modeling|world modelling|world simulators?',
 }
 BONUSES = {
-    'few-shot': r'few.shot|zero.shot|open.vocabulary',
-    'deployment': r'real.time|on.device|edge deployment|low.latency|lightweight',
-    'benchmark': r'benchmark|dataset',
+    'multimodal': r'vision.language|multimodal|visual reasoning',
+    'policy-learning': r'policy learning|policy optimi[sz]ation|reinforcement learning|rl|rlvr',
+    'embodied': r'embodied|robotic manipulation|robot learning',
+    'spatial': r'spatial reasoning|3d perception|spatial understanding|spatial intelligence',
+    'dynamics': r'action.conditioned|latent dynamics|future prediction|world models?',
 }
 ID = re.compile(r'\d{4}\.\d{5}')
 
@@ -54,7 +64,7 @@ def issue_day(today):
 
 def weekly_feed(issue):
     start_day, end_day = issue - timedelta(days=8), issue - timedelta(days=2)
-    query = ('(cat:cs.CV OR cat:cs.RO OR cat:cs.CL) AND submittedDate:'
+    query = ('(cat:cs.CV OR cat:cs.RO OR cat:cs.CL OR cat:cs.LG OR cat:cs.AI) AND submittedDate:'
              f'[{start_day:%Y%m%d}0000 TO {end_day:%Y%m%d}2359]')
     start = 0
     while True:
@@ -84,6 +94,8 @@ def match(expr, text):
 
 def rank(title, abstract, comment=''):
     # Only a title match qualifies. Repeated keyword mentions never stack.
+    if match(EXCLUDE, title + ' ' + abstract):
+        return None
     best = None
     for priority, (topic, (focus, broad)) in enumerate(TOPICS.items()):
         hit = match(focus, title)
@@ -92,15 +104,22 @@ def rank(title, abstract, comment=''):
             continue
         score = (10 if hit else 5) + 3 * bool(match(focus, abstract))
         score += 3 * bool(match(PRIORITY[topic], title))
+        if topic == 'World Models' and match(PRIORITY[topic], title):
+            score += 1
         key = (score, -priority)
         if best is None or key > best[0]:
             best = (key, topic, term.group().lower().replace(' ', '-'))
     if not best:
         return None
     (score, _), topic, term = best
-    extras = [tag for tag, expr in BONUSES.items() if match(expr, title+' '+abstract)]
+    extras = [tag for tag, expr in BONUSES.items() if match(expr, title+' '+abstract)
+              and tag != {'Reinforcement Learning': 'policy-learning', 'World Models': 'dynamics',
+                          'Multimodal': 'multimodal', 'Perception': 'spatial'}[topic]]
     if re.search(r'https?://(?:www\.)?github\.com/', abstract+' '+comment, re.I):
         extras.append('github')
+    # Reward a direct link between two interests more than an incidental mention.
+    if any(tag in extras and match(expr, title) for tag, expr in BONUSES.items()):
+        score += 2
     return topic, score + min(3, len(extras)), list(dict.fromkeys([term]+extras+[topic]))[:3]
 
 
@@ -126,9 +145,10 @@ def select(entries, archive, issue):
         sentences = re.split(r'(?<=[.!?]) +(?=[A-Z])', abstract)
         highlight = next((s for s in sentences if re.search(
             r'\bwe (?:propose|present|introduce|develop|show|investigate|explore)', s, re.I)), sentences[0])
-        grouped[topic].append(dict(id=pid, title=title, topic=topic, score=score, tags=tags,
+        grouped[topic].append(dict(id=pid, edition=EDITION, title=title, topic=topic, score=score, tags=tags,
             category=category.get('term') if category is not None else topic,
-            date=published.isoformat(), issue=issue.isoformat(), abstract=abstract, highlight=highlight,
+            date=published.isoformat(), issue=issue.isoformat(),
+            window_end=(issue-timedelta(days=2)).isoformat(), abstract=abstract, highlight=highlight,
             authors=', '.join(a.text for a in entry.findall(ATOM+'author/'+ATOM+'name') if a.text)))
     def order(p):
         return (-p['score'], p['id'])
@@ -147,16 +167,17 @@ def restore():
             if attempt == 2:
                 raise
             time.sleep(5)
-    return live
+    current = [p for p in live if p.get('edition') == EDITION and p.get('topic') in TOPICS]
+    return current or json.loads(OUTPUT.read_bytes())
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--weekly', action='store_true', help='Select this Friday’s issue once')
+    parser.add_argument('--weekly', action='store_true', help='Select this Friday鈥檚 issue once')
     args = parser.parse_args()
     papers = restore()
     issue = issue_day(datetime.now(timezone.utc).date())
-    if args.weekly and not any(p.get('issue') == issue.isoformat() for p in papers):
+    if args.weekly and issue.isoformat() > max(p.get('issue','') for p in papers):
         new = select(weekly_feed(issue), papers, issue)
         if not new:
             raise RuntimeError('No new matches. Keeping the deployed site unchanged.')

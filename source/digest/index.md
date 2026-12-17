@@ -1,5 +1,5 @@
 ---
 title: arXiv Digest
 layout: digest
-description: Weekly picks in multimodal learning, computer vision, and robotics.
+description: Weekly picks in reinforcement learning, multimodal AI, perception, and world models.
 ---
