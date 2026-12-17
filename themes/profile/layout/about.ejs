@@ -21,11 +21,11 @@
       </ul>
     </section>
   <% }); %>
-  <section>
+  <section id="honors">
     <h2>Honors &amp; Awards</h2>
     <ul>
-      <% resume.honors.forEach(([school, award]) => { %>
-        <li><div><strong><%= award %></strong><em><%= school %></em></div></li>
+      <% resume.honors.forEach(([organization, award, amount]) => { %>
+        <li><div><strong><%= award %></strong><em><%= organization %><% if (amount) { %> · <%= amount %><% } %></em></div></li>
       <% }); %>
     </ul>
   </section>
