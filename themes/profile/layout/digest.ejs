@@ -2,11 +2,11 @@
 <main class="page-wrap collection digest">
   <header class="collection-head">
     <div><p class="eyebrow">Week ending · <%= papers[0].window_end || papers[0].date %></p><h1>arXiv Digest</h1></div>
-    <p>Weekly picks in reinforcement learning, multimodal AI, perception, and world models. Check AI summaries against the original papers.</p>
+    <p>A weekly focus on reinforcement learning, multimodal LLMs, and perception, plus world models and faster LLM inference.</p>
   </header>
   <div class="filters" hidden>
     <div role="group" aria-label="Filter by topic">
-      <% ['All', 'Reinforcement Learning', 'Multimodal', 'Perception', 'World Models'].forEach((topic, i) => { %>
+      <% ['All', 'Reinforcement Learning', 'MLLM', 'Perception', 'World Models', 'LLM Inference'].forEach((topic, i) => { %>
         <button type="button" aria-pressed="<%= i === 0 %>" data-topic="<%= i ? topic : '' %>"><%= topic %></button>
       <% }); %>
     </div>

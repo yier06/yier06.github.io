@@ -16,9 +16,11 @@ ATOM = '{http://www.w3.org/2005/Atom}'
 ARXIV = '{http://arxiv.org/schemas/atom}'
 SEARCH = '{http://a9.com/-/spec/opensearch/1.1/}'
 PAGE = 500
-PER_TOPIC = 2
+# Primary topics get two slots each and appear ahead of the other two.
+QUOTAS = {'Reinforcement Learning': 2, 'MLLM': 2, 'Perception': 2,
+          'World Models': 1, 'LLM Inference': 1}
 # This archive version keeps the old topic mix out of subsequent deployments.
-EDITION = 'rl-mm-perception-world-v1'
+EDITION = 'rl-mllm-perception-world-inference-v2'
 EXCLUDE = (r'industrial (?:visual |surface |image |product )?(?:anomal\w*|inspect\w*|defect\w*|quality control)|'
            r'(?:surface |visual |manufacturing )?defect (?:detection|segmentation|localization|inspection)|'
            r'(?:visual|surface) anomaly (?:detection|localization)|patchcore|mvtec(?:.ad)?')
@@ -26,7 +28,7 @@ TOPICS = {
     'Reinforcement Learning': (
         r'reinforcement learning|policy optimi[sz]ation|actor.critic|offline rl|online rl|rlvr|rlhf|grpo|ppo',
         r'policy gradient|reward model\w*|reward shaping|preference optimi[sz]ation|q.learning|rl'),
-    'Multimodal': (
+    'MLLM': (
         r'multimodal large language models?|vision.language models?|multimodal reasoning|mllms?|vlms?|vision.language.action',
         r'vision.language|multi.modal|multimodal|visual question answering|visual reasoning|visual grounding|vlas?'),
     'Perception': (
@@ -35,10 +37,17 @@ TOPICS = {
     'World Models': (
         r'world models?|world modeling|world modelling|world simulators?|latent dynamics models?|action.conditioned video',
         r'predictive world|learning dynamics|dynamics prediction|interactive video generation|environment simulators?'),
+    'LLM Inference': (
+        r'speculative decoding|kv[ -]caches?|prefill|decode scheduling|continuous batching|llm quantization|llm serving|llm inference',
+        r'inference acceleration|inference optimi[sz]ation|token pruning|weight.only quantization|mixed.precision inference|pagedattention|flashattention|prefix caching'),
 }
+LANGUAGE_MODEL = r'llms?|large language models?|language models?|llama|qwen|vllm|sglang'
+EFFICIENCY = (r'latenc\w*|speedup\w*|speed.up|throughput|goodput|accelerat\w*|efficien\w*|'
+              r'compress\w*|memory|quantiz\w*|offload\w*|scheduling|tokens per second|ttft|tpot')
 PRIORITY = {
+    'LLM Inference': r'speculative decoding|kv[ -]caches?|prefill|decode scheduling|continuous batching|llm quantization',
     'Reinforcement Learning': r'reinforcement learning|policy optimi[sz]ation|rlvr|grpo|ppo|offline rl|online rl',
-    'Multimodal': r'multimodal reasoning|vision.language models?|multimodal large language models?|mllms?|vlms?',
+    'MLLM': r'multimodal reasoning|vision.language models?|multimodal large language models?|mllms?|vlms?',
     'Perception': r'3d perception|spatial perception|embodied perception|visual perception|scene understanding|3d scene|spatial understanding',
     'World Models': r'world models?|world modeling|world modelling|world simulators?',
 }
@@ -64,7 +73,7 @@ def issue_day(today):
 
 def weekly_feed(issue):
     start_day, end_day = issue - timedelta(days=8), issue - timedelta(days=2)
-    query = ('(cat:cs.CV OR cat:cs.RO OR cat:cs.CL OR cat:cs.LG OR cat:cs.AI) AND submittedDate:'
+    query = ('(cat:cs.CV OR cat:cs.RO OR cat:cs.CL OR cat:cs.LG OR cat:cs.AI OR cat:cs.DC OR cat:cs.PF OR cat:cs.AR) AND submittedDate:'
              f'[{start_day:%Y%m%d}0000 TO {end_day:%Y%m%d}2359]')
     start = 0
     while True:
@@ -98,6 +107,12 @@ def rank(title, abstract, comment=''):
         return None
     best = None
     for priority, (topic, (focus, broad)) in enumerate(TOPICS.items()):
+        if topic == 'LLM Inference':
+            text = title + ' ' + abstract
+            if not (match(LANGUAGE_MODEL, text) and match(EFFICIENCY, text)):
+                continue
+        if topic == 'MLLM' and not match(TOPICS['MLLM'][0], title+' '+abstract):
+            continue
         hit = match(focus, title)
         term = hit or match(broad, title)
         if not term:
@@ -112,9 +127,19 @@ def rank(title, abstract, comment=''):
     if not best:
         return None
     (score, _), topic, term = best
+    if topic == 'LLM Inference':
+        # Prefer papers that report performance and evaluate output quality.
+        extras = [tag for tag, pattern in {
+            'speed': r'latency|throughput|speedup|speed.up|tokens per second|ttft|tpot',
+            'memory': r'memory|bandwidth|cache capacity',
+            'quality': r'accuracy|quality|lossless|exact|distribution.preserv\w*',
+        }.items() if match(pattern, abstract)]
+        if match(r'speculative decoding|kv[ -]cache\w*|prefill', title) and match(r'llm (?:inference|serving)', title):
+            score += 2
+        return topic, score + len(extras), [term, *extras][:3]
     extras = [tag for tag, expr in BONUSES.items() if match(expr, title+' '+abstract)
               and tag != {'Reinforcement Learning': 'policy-learning', 'World Models': 'dynamics',
-                          'Multimodal': 'multimodal', 'Perception': 'spatial'}[topic]]
+                          'MLLM': 'multimodal', 'Perception': 'spatial'}[topic]]
     if re.search(r'https?://(?:www\.)?github\.com/', abstract+' '+comment, re.I):
         extras.append('github')
     # Reward a direct link between two interests more than an incidental mention.
@@ -152,7 +177,9 @@ def select(entries, archive, issue):
             authors=', '.join(a.text for a in entry.findall(ATOM+'author/'+ATOM+'name') if a.text)))
     def order(p):
         return (-p['score'], p['id'])
-    return sorted([p for group in grouped.values() for p in sorted(group,key=order)[:PER_TOPIC]],key=order)
+    selected = [p for topic, group in grouped.items()
+                for p in sorted(group, key=order)[:QUOTAS[topic]]]
+    return sorted(selected, key=lambda p: (-QUOTAS[p['topic']], *order(p)))
 
 
 def restore():
@@ -173,7 +200,7 @@ def restore():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--weekly', action='store_true', help='Select this Friday鈥檚 issue once')
+    parser.add_argument('--weekly', action='store_true', help='Select the latest Friday issue once')
     args = parser.parse_args()
     papers = restore()
     issue = issue_day(datetime.now(timezone.utc).date())
