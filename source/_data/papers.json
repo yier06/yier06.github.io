@@ -3,80 +3,133 @@
     "id": "2612.25045",
     "title": "NavMoments: Benchmarking Open-World Navigation Reasoning in Vision-Language Models",
     "topic": "多模态",
+    "category": "cs.CV",
     "date": "2026-12-16",
     "authors": "Zeyu Jiang, Xinhao Liu, Yubin Kuang, Yunsheng Tian, Jiayuan Mao, Jitendra Malik, Chen Feng",
     "abstract": "Vision-language models (VLMs) are increasingly used for robot navigation, yet evaluating them in the open world remains difficult: indoor simulations lack real-world visual complexity, real-robot trials are costly to scale, and episode-level success rates hide individual decision errors. We introduce NavMoments, a benchmark that decomposes navigation into step-level decisions across three core questions: where the robot can go now, where it should go next, and whether it remains on track. NavMoments spans six tasks and over 10K questions drawn from both real-world recordings and indoor simulators. To evaluate open-ended path planning without relying on reference trajectories, we annotate about 20K real frames with layered image-space masks of traversable terrain, embodiment-specific obstacles, and occluded ground. Evaluating sixteen proprietary and open-weight VLMs, we find that while simulation broadly preserves model rankings, it obscures critical failure modes that emerge on real footage. In real scenes, only six models outperform image-blind baselines across all tasks, and the strongest open-weight models still trail leading proprietary ones by 14 to 38 percentage points. Even the top-performing models frequently fail on partially occluded paths and need an estimated 6 to 110 seconds per decision, highlighting challenges in accurate open-world reasoning and real-time deployment.",
     "highlight": "We introduce NavMoments, a benchmark that decomposes navigation into step-level decisions across three core questions: where the robot can go now, where it should go next, and whether it remains on track.",
-    "zh": "NavMoments 把导航拆成三个逐步判断的问题：现在能去哪、下一步该去哪，以及是否偏离了路线。它用这三个问题评估视觉语言模型的导航推理能力。"
+    "zh": "NavMoments 把导航拆成三个逐步判断的问题：现在能去哪、下一步该去哪，以及是否偏离了路线。它用这三个问题评估视觉语言模型的导航推理能力。",
+    "cover": true,
+    "tags": [
+      "vision-language",
+      "navigation",
+      "benchmark"
+    ]
   },
   {
     "id": "2612.25141",
     "title": "SafeUMM: Safety Alignment of Unified Multimodal Models with Learned Refinement and Utility-Aware Rewards",
     "topic": "多模态",
+    "category": "cs.CV",
     "date": "2026-12-16",
     "authors": "Viet Nguyen, Chi Tran, Anh Nguyen, Vishal M. Patel",
     "abstract": "Unified multimodal models (UMMs) integrate multimodal understanding and image generation within a single model, but improving safety across both capabilities while preserving utility remains challenging. Our analysis shows that directly optimizing both tasks with GRPO and safety rewards improves understanding safety but does not improve image safety, whereas zero-shot prompt rewriting improves image safety but weakens generation quality on benign prompts. We propose SafeUMM, a safety alignment framework for UMMs that combines learned prompt refinement with utility-aware reward design. SafeUMM uses the model's understanding ability to rewrite harmful generation requests into safer alternatives before image synthesis, while leaving benign requests unchanged. To guide this process, we design rewards that balance safety with helpfulness, preservation of benign intent, and image faithfulness. These rewards discourage the model from achieving safety by discarding useful content. Understanding, refinement, and generation are jointly optimized with GRPO using separate advantages for each branch. Experiments on Janus-Pro and BAGEL show that SafeUMM improves safety in both understanding and generation while largely preserving their general capabilities.",
     "highlight": "We propose SafeUMM, a safety alignment framework for UMMs that combines learned prompt refinement with utility-aware reward design.",
-    "zh": "SafeUMM 让模型先改写提示词，再用兼顾安全和任务效果的奖励来训练统一多模态模型。"
+    "zh": "SafeUMM 让模型先改写提示词，再用兼顾安全和任务效果的奖励来训练统一多模态模型。",
+    "cover": true,
+    "tags": [
+      "safety",
+      "alignment",
+      "multimodal"
+    ]
   },
   {
     "id": "2612.25130",
     "title": "KAAN: Kolmogorov-Arnold attention network for medical image segmentation",
     "topic": "视觉检测",
+    "category": "cs.CV",
     "date": "2026-12-16",
     "authors": "Dalia Alzu'bi, A. Ben Hamza",
     "abstract": "Medical image segmentation remains a fundamental yet challenging task in computer-assisted diagnosis due to the inherent complexity of anatomical structures, variability in imaging modalities, and the presence of noise and artifacts. These challenges are further exacerbated by heterogeneous backgrounds and irregular object boundaries. To address these issues, we propose a novel U-shaped Kolmogorov-Arnold Attention Network (KAAN) architecture that synergistically integrates convolutional feature extraction with attention-guided Kolmogorov-Arnold network (AttenKAN) blocks. Each AttenKAN block is comprised of a global-local attention mechanism that balances local precision with global awareness, and a DualKAN module that captures anisotropic spatial relationships along width and height dimensions, improving segmentation of elongated or irregular structures, in conjunction with a KAN layer that provides a universal function approximation using Bernstein polynomial basis functions, enhancing nonlinear expressiveness. Extensive quantitative and qualitative evaluations across five publicly available datasets encompassing diverse modalities demonstrate that KAAN consistently achieves state-of-the-art performance, outperforming recent baselines, while maintaining computational efficiency.",
     "highlight": "To address these issues, we propose a novel U-shaped Kolmogorov-Arnold Attention Network (KAAN) architecture that synergistically integrates convolutional feature extraction with attention-guided Kolmogorov-Arnold network (AttenKAN) blocks.",
-    "zh": "KAAN 在 U 形网络中结合卷积与注意力引导的 Kolmogorov-Arnold 网络，用于医学图像分割。"
+    "zh": "KAAN 在 U 形网络中结合卷积与注意力引导的 Kolmogorov-Arnold 网络，用于医学图像分割。",
+    "cover": true,
+    "tags": [
+      "attention",
+      "segmentation",
+      "视觉检测"
+    ]
   },
   {
     "id": "2612.25148",
     "title": "ReSight: Agentic Tracking for Referring Video Object Segmentation",
     "topic": "视觉检测",
+    "category": "cs.CV",
     "date": "2026-12-16",
     "authors": "Ardalan Aryashad, Parsa Razmara, Tina Khezresmaeilzadeh, Sajjad Ghiasvand, Seyedarmin Azizi",
     "abstract": "Referring video object segmentation aims to segment and follow the object described by a sentence throughout a video. A tracker must preserve the target's identity through motion, disappearance, and interactions with similar objects, since a mistaken association can persist across many frames. We present a training-free agentic framework that equips a multimodal large language model with tools to look, track, and reconsider. The agent combines visual inspection, point-based mask editing, track propagation, and editable written memory to follow the original referring expression. Current predictions and a short visual history inform its decisions, while its notes record observations, uncertainty, and plans for subsequent checks. It can review a corrected mask, reconsider its target choice, mark the target as absent, and choose when to inspect again. The tracker produces a mask for every frame between inspections. During inference, the agent uses only current and past observations, receives no annotations, and cannot revise predictions already emitted. Unlike approaches that select evidence from the complete video before answering, our framework allows the agent to reconsider its track as the video unfolds. We evaluate the framework on ReasonVOS, MeViS, and Long-RVOS. The framework achieves 79.6% J&F on ReasonVOS, 88.1% on MeViS, and 77.1% on Long-RVOS. In a controlled study on a set of ReasonVOS videos with Qwen3-VL-8B, later decisions yield an absolute J&F gain of 7.5 percentage points over propagating the same initial selection without further intervention. This result highlights the value of revisiting target identity and acting on new visual evidence throughout a video.",
     "highlight": "We present a training-free agentic framework that equips a multimodal large language model with tools to look, track, and reconsider.",
-    "zh": "ReSight 让多模态模型调用观察、跟踪和复查工具，根据文字描述在视频中持续分割目标，无需额外训练。"
+    "zh": "ReSight 让多模态模型调用观察、跟踪和复查工具，根据文字描述在视频中持续分割目标，无需额外训练。",
+    "cover": true,
+    "tags": [
+      "segmentation",
+      "tracking",
+      "视觉检测"
+    ]
   },
   {
     "id": "2612.24999",
     "title": "Hierarchical Policy Learning for Dexterous Manipulation: Status and Future",
     "topic": "机器人",
+    "category": "cs.RO",
     "date": "2026-12-16",
     "authors": "Yunsong Zhou, Kailin Li, Xiaosong Jia, Xuekun Jiang, Hangxu Liu, Chaojian Shi, Kaipeng Fang, Jinchuan Shi, Kaifeng Zhang, Yunzhe Pan, Guanqi He, Xinyu Chen, Letian Wang, Jianyu Chen, Lixin Xu, Hongyang Li, Dong Wang, Lue Fan, Lixin Yang, Hongzi Zhu, Minyi Guo, Cewu Lu, Junchi Yan, Yugang Jiang, Zhaoxiang Zhang, Bin Zhao, Weinan Zhang",
     "abstract": "Modeled on the human hand, multi-fingered dexterous hands can directly reuse the tools and manipulation strategies designed for human hands, and are therefore regarded as the key end effector for general-purpose embodied manipulation, whether mounted on humanoid robots or on robot arms. In recent years, simulation-based reinforcement learning, learning from demonstration, and foundation models such as vision-language-action (VLA) models and world action models (WAMs) have each driven the development of dexterous manipulation; however, these works act on different levels of the system, and existing surveys have rarely examined them from a system perspective. This survey divides a dexterous manipulation system into System~2 for task decision-making, System~1 for motion generation, and System~0 for contact execution. We review representative methods at each layer and the interfaces linking adjacent layers, then examine how task annotations, motion trajectories and contact data support training at each layer. On this basis, we put forward three views: a dexterous manipulation system should be layered by responsibility and feedback-loop structure, with System~1 and System~0 separated by the interaction-feedback loop and System~2 and System~1 separated by responsibility; the capability bottleneck of dexterous manipulation is moving down from task understanding at the upper layers to contact execution at the lowest layer; and contact data will become the key resource constraining further progress. Finally, we discuss the construction of a reusable contact-execution layer and the corresponding data and evaluation infrastructure, with the aim of informing future research.",
     "highlight": "Modeled on the human hand, multi-fingered dexterous hands can directly reuse the tools and manipulation strategies designed for human hands, and are therefore regarded as the key end effector for general-purpose embodied manipulation, whether mounted on humanoid robots or on robot arms.",
-    "zh": "这篇综述关注灵巧手的分层策略学习，讨论如何把复杂操作拆成高层决策与底层手指控制。"
+    "zh": "这篇综述关注灵巧手的分层策略学习，讨论如何把复杂操作拆成高层决策与底层手指控制。",
+    "cover": true,
+    "tags": [
+      "manipulation",
+      "机器人"
+    ]
   },
   {
     "id": "2612.25122",
     "title": "RoboRSIBench: Benchmarking Recursive Self-Improvement in Embodied Agents",
     "topic": "机器人",
+    "category": "cs.RO",
     "date": "2026-12-16",
     "authors": "Weiye Hu, Baijun Chen, Zhangzheng Tu, Chen Jing, Zeming Yang, Zihuan Peng, Zanxin Chen, Yuhao Wang, Shengfang Zhai, Zihan Yang, Jiaheng Zhang, Mingyu Ding, Weinan Zhang, Xiaokang Yang, Yao Mu",
     "abstract": "Foundation models enable embodied agents to improve through physical interaction by iteratively refining their own code, skills, or memory -- a capability known as recursive self-improvement (RSI). However, rising success rates on a repeatedly practiced task can reflect narrow trajectory memorization rather than generalizable competence. To separate transferable capability growth from single-task overfitting, we introduce RoboRSIBench, a benchmark and evaluation framework for embodied RSI. Built on continuous simulation environments, RoboRSIBench comprises 30 dynamic, time-critical, and mobile manipulation tasks across kitchen, biological laboratory, and supermarket domains, organized into a three-tier skill-dependency directed acyclic graph (DAG) with fine-grained physical verification. Under a two-stage Playground-Exam protocol, agents allocate a 6,000-control-step practice budget with graded reset feedback, freeze updated experience as versioned snapshots, and undergo isolated single-attempt evaluation. By contrasting Zero-Shot, Direct Practice, and DAG Transfer across two representative RSI agents -- EmbodiedEvo and RPent -- RoboRSIBench reveals when autonomous practice produces reusable skills versus brittle specialization. Project page: https://scalelab-evolve.github.io/roborsibench.github.io.",
     "highlight": "To separate transferable capability growth from single-task overfitting, we introduce RoboRSIBench, a benchmark and evaluation framework for embodied RSI.",
-    "zh": "RoboRSIBench 用来检验具身智能体反复自我改进后，能否把学到的能力迁移到其他任务，还是只在原任务上表现更好。"
+    "zh": "RoboRSIBench 用来检验具身智能体反复自我改进后，能否把学到的能力迁移到其他任务，还是只在原任务上表现更好。",
+    "cover": true,
+    "tags": [
+      "embodied",
+      "benchmark",
+      "机器人"
+    ]
   },
   {
     "id": "2612.24560",
     "title": "On-the-Fly S3D: Online Open-Vocabulary Semantic 3D Reconstruction from UAV Imagery",
     "topic": "视觉学习",
+    "category": "cs.CV",
     "date": "2026-12-16",
     "authors": "Chunyu Dou, Yifei Yu, Tengfei Wang, Zongqian Zhan, Xin Wang",
     "abstract": "Online semantic 3D reconstruction from UAV imagery is vital for time-critical applications, yet existing methods struggle to balance geometric precision, 3D semantic accuracy, and computational efficiency for large-scale UAV images. In this paper, we present On-the-Fly S3D, an online, near real-time framework for open-vocabulary semantic 3D reconstruction from UAV RGB images. Our approach first employs online SfM constraints to align monocular depth predictions into a global unified scale, enabling incremental TSDF fusion for online dense reconstruction. Concurrently, each newly incoming image's 2D semantic score maps derived from an open-vocabulary segmentation model are projected onto the reconstructed 3D geometry. By enforcing depth consistency and local visibility constraints during multi-view semantic fusion, we effectively suppress noise from depth errors and occlusions. Evaluated on three large-scale STPLS3D scenes, our On-the-Fly S3D achieves significantly superior semantic accuracy and higher processing speeds compared to existing online baselines. Project page: https://on-the-fly-s3d.pages.dev/.",
     "highlight": "In this paper, we present On-the-Fly S3D, an online, near real-time framework for open-vocabulary semantic 3D reconstruction from UAV RGB images.",
-    "zh": "On-the-Fly S3D 在无人机采集 RGB 图像的同时重建三维场景，并支持用开放词汇标注场景中的物体。"
+    "zh": "On-the-Fly S3D 在无人机采集 RGB 图像的同时重建三维场景，并支持用开放词汇标注场景中的物体。",
+    "cover": true,
+    "tags": [
+      "3d-reconstruction",
+      "视觉学习"
+    ]
   },
   {
     "id": "2612.24569",
     "title": "Design2Real: Programmable Indoor Walkthrough Video Generation from Floor Plans",
     "topic": "视觉学习",
+    "category": "cs.CV",
     "date": "2026-12-16",
     "authors": "Chenxi Song, YuJie Yan, Jiuyun Zhang, Zirui Li, Minghui Hu, Chi Zhang",
     "abstract": "Video generation models show strong potential for architectural visualization and interior design, motivating floor-plan-conditioned indoor walkthrough generation from 2D layouts, style prompts, and optional furniture references. However, existing layout- and reference-conditioned generators rely on sparse 2D cues that suffer 3D layout drift under large viewpoint changes, incur cross-object interference under multi-reference conditioning, and lose historical object appearances beyond finite context windows. To address these challenges jointly, we present Design2Real, coupling a coding agent with a pretrained reference-to-video model around a verifiable, editable 3D scene program. First, to enforce view-consistent 3D geometry, agent-driven 3D scene programming converts 2D floor plans into deterministically verified 3D box programs rendered into Depth-UV-Front (DUVF) proxy videos (depth, surface semantics, and front-face orientations), enabling accurate camera/layout control and localized edits. Second, to customize furniture appearances without cross-object interference, region-routed reference conditioning adapts the backbone via LoRA, keeping reference image tokens globally readable while routing each object's text line and reference binding to its 2D projected region under regional supervision. Third, to prevent cross-clip appearance drift, a training-free object-centric revisit memory caches generated furniture appearances by persistent 3D IDs and re-injects them as references upon revisit. Across real indoor captures and 36 floor-plan designs, Design2Real cuts camera pose errors by 42% to 46% and doubles 3D layout mIoU (0.400 vs. 0.199) over the state-of-the-art layout-conditioned generator LIFT, raises floor-plan layout mIoU by up to 48%, and substantially improves multi-object reference fidelity and revisit consistency.",
     "highlight": "To address these challenges jointly, we present Design2Real, coupling a coding agent with a pretrained reference-to-video model around a verifiable, editable 3D scene program.",
-    "zh": "Design2Real 先把户型图转成可编辑、可验证的三维场景程序，再结合参考图生成室内漫游视频。"
+    "zh": "Design2Real 先把户型图转成可编辑、可验证的三维场景程序，再结合参考图生成室内漫游视频。",
+    "cover": true,
+    "tags": [
+      "video-generation",
+      "视觉学习"
+    ]
   }
 ]

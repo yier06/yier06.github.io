@@ -7,7 +7,7 @@
     el, text: el.textContent.toLowerCase()
   }));
   let topic = '';
-  let limit = 16;
+  let limit = 12;
 
   function render() {
     const query = input.value.trim().toLowerCase().split(/\s+/);
@@ -24,11 +24,21 @@
   buttons.forEach(button => button.addEventListener('click', () => {
     topic = button.dataset.topic;
     buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-    limit = 16;
+    limit = 12;
     render();
   }));
-  input.addEventListener('input', () => { limit = 16; render(); });
-  more.addEventListener('click', () => { limit += 16; render(); });
+  input.addEventListener('input', () => { limit = 12; render(); });
+  more.addEventListener('click', () => { limit += 12; render(); });
+  for (const {el} of rows) {
+    const dialog = el.querySelector('dialog');
+    el.querySelector('.paper-links button').addEventListener('click', () => {
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    });
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog && !dialog.matches(':hover')) dialog.close();
+    });
+  }
   filters.hidden = false;
   render();
 })();

@@ -1,35 +1,32 @@
-<%
-  const profile = theme.profile || {};
-  const highlights = theme.highlights || [];
-%>
-<main>
-  <section class="hero page-wrap" id="about">
-    <div class="hero-copy">
-      <p class="eyebrow"><%= profile.role || '个人主页' %></p>
-      <h1><%= profile.name || config.author || config.title %></h1>
-      <p class="hero-intro"><%= profile.intro || config.description || '在这里介绍你自己。' %></p>
-      <div class="hero-actions">
-        <a class="button button-primary" href="/#research">Explore projects <span aria-hidden="true">↘</span></a>
-        <a class="text-link" href="/notes/">阅读笔记 <span aria-hidden="true">→</span></a>
-      </div>
-      <% if (profile.email) { %>
-        <p class="contact-line">合作或交流：<a href="mailto:<%= profile.email %>"><%= profile.email %></a></p>
-      <% } %>
+<% const {profile, resume} = theme; %>
+<main class="page-wrap collection resume">
+  <header>
+    <img src="<%= profile.avatar %>" alt="<%= profile.name %>">
+    <div>
+      <p class="eyebrow">About / Curriculum vitae</p>
+      <h1><%= profile.name %></h1>
+      <p>多模态大模型 · 计算机视觉 · 工业检测</p>
+      <a href="mailto:<%= profile.email %>"><%= profile.email %> ↗</a>
     </div>
-    <% if (profile.avatar) { %>
-      <div class="hero-image-wrap"><img class="hero-image" src="<%- url_for(profile.avatar) %>" alt="<%= profile.name || '个人头像' %>"></div>
-    <% } else { %>
-      <div class="hero-mark" aria-hidden="true"><span><%= (profile.name || config.author || '我').slice(0, 1) %></span></div>
-    <% } %>
-    <div class="hero-rule"><span>研究 · 项目 · 写作</span></div>
-  </section>
-
-  <% if (highlights.length) { %>
-    <section class="highlights page-wrap" aria-label="个人简介要点">
-      <% highlights.forEach(function(item) { %>
-        <div class="highlight"><span class="eyebrow"><%= item.label %></span><strong><%= item.value %></strong></div>
+  </header>
+  <section>
+    <h2>Education <small>教育经历</small></h2>
+    <ul>
+      <% resume.education.forEach(([degree, school, major]) => { %>
+        <li><span><%= degree %></span><strong><%= school %></strong><em><%= major %></em></li>
       <% }); %>
-    </section>
-  <% } %>
-
+    </ul>
+  </section>
+  <section>
+    <h2>Experience <small>工作履历</small></h2>
+    <ul><% resume.experience.forEach(company => { %><li><strong><%= company %></strong></li><% }); %></ul>
+  </section>
+  <section>
+    <h2>Honors <small>荣誉奖项</small></h2>
+    <ul>
+      <% resume.honors.forEach(([school, honor]) => { %>
+        <li><strong><%= honor %></strong><em><%= school %></em></li>
+      <% }); %>
+    </ul>
+  </section>
 </main>

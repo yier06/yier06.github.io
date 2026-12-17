@@ -39,6 +39,17 @@ jobs:
         continue-on-error: true
         timeout-minutes: 12
         run: python3 tools/summarize.py
+      - uses: actions/cache@v4
+        with:
+          path: source/images/digest
+          key: paper-figures-v1-${{ hashFiles('source/_data/papers.json') }}
+          restore-keys: paper-figures-v1-
+      - name: Prepare arXiv figure thumbnails
+        timeout-minutes: 6
+        continue-on-error: true
+        run: |
+          python3 -m pip install Pillow
+          python3 tools/previews.py
       - run: pnpm exec hexo generate
 
       - uses: actions/upload-pages-artifact@v3

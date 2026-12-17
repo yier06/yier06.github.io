@@ -12,6 +12,7 @@
   <meta name="description" content="<%= page.description || config.description || '' %>">
   <title><%= pageTitle %></title>
   <link rel="stylesheet" href="<%- url_for('css/main.css') %>">
+  <link rel="stylesheet" href="/css/portfolio.css">
 </head>
 <body>
   <header class="site-header">
@@ -35,7 +36,7 @@
     </div>
     <span>© <%= new Date().getFullYear() %> <%= displayName %></span>
   </footer>
-  <% if (is_home()) { %>
+  <% if (active === '/projects/') { %>
   <script defer src="<%- url_for('js/media-carousel.js') %>?v=20261211-loop3"></script>
   <dialog class="image-viewer" data-image-viewer aria-label="Expanded project image">
     <button type="button" class="image-viewer-close" data-image-viewer-close aria-label="Close image">×</button>

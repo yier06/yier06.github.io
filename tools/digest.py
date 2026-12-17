@@ -41,7 +41,7 @@ def select(xml):
         sentences = re.split(r'(?<=[.!?]) +(?=[A-Z])', abstract)
         highlight = next((s for s in sentences if re.search(
             r'\bwe (?:propose|present|introduce|develop|show|investigate|explore)|this (?:paper|work) (?:presents|introduces|proposes)', s, re.I)), sentences[0])
-        buckets[topic].append(dict(id=pid, title=title, topic=topic,
+        buckets[topic].append(dict(id=pid, title=title, topic=topic, category=item.findtext('category', ''),
             date=parsedate_to_datetime(item.findtext('pubDate')).date().isoformat(),
             authors=item.findtext('{http://purl.org/dc/elements/1.1/}creator', ''),
             abstract=abstract, highlight=highlight))
@@ -53,7 +53,7 @@ def merge(old, new):
     for p in old:
         if re.fullmatch(r'\d{4}\.\d{5}', p['id']) and p['topic'] in TOPICS:
             date.fromisoformat(p['date'])
-            papers[p['id']] = p
+            papers[p['id']] = {**papers.get(p['id'], {}), **p}
     return sorted(papers.values(), key=lambda p: p['date'], reverse=True)[:160]
 
 
@@ -78,6 +78,14 @@ if __name__ == '__main__':
         print('::warning::Invalid RSS:', error)
         new = []
     papers = merge(old, new)
+    for paper in papers:
+        terms = ['vision-language', 'navigation', 'safety', 'alignment', 'attention',
+                 'segmentation', 'tracking', 'manipulation', 'embodied', 'benchmark',
+                 '3d reconstruction', 'video generation', 'robotics', 'multimodal',
+                 'anomaly detection', 'object detection', 'depth estimation', 'image matching',
+                 'self-supervised', 'reinforcement learning', 'simulation', 'control']
+        tags = [term.replace(' ', '-') for term in terms if term in paper['title'].lower()]
+        paper['tags'] = (tags + [paper['topic']])[:3]
     if not papers:
         raise RuntimeError('Empty digest')
     OUTPUT.write_text(json.dumps(papers, ensure_ascii=False, indent=2)+'\n', encoding='utf8')

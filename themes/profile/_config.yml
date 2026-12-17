@@ -9,14 +9,27 @@ profile:
 nav:
   - label: Home
     url: /
+  - label: Projects
+    url: /projects/
   - label: 笔记
     url: /notes/
   - label: Digest
     url: /digest/
-  - label: 关于
+  - label: About
     url: /about/
 
-highlights: []
+resume:
+  education:
+    - [硕士, 国防科技大学, 电子信息]
+    - [本科, 杭州电子科技大学, 通信工程]
+    - [高中, 湖南省澧县第一中学, '']
+  experience:
+    - 韶音科技
+  honors:
+    - [国防科技大学, 启航赛一等奖]
+    - [杭州电子科技大学, 校优秀毕业生]
+    - [杭州电子科技大学, 校二等奖学金]
+    - [杭州电子科技大学, 校级三好学生]
 
 projects:
   - title: 'MIGAA: Physical Adversarial Examples for SAR Target Recognition'
