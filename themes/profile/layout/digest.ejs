@@ -1,8 +1,8 @@
 <% const papers = site.data.papers; %>
 <main class="page-wrap collection digest">
   <header class="collection-head">
-    <div><p class="eyebrow">Daily papers · <%= papers[0].date %></p><h1>arXiv Digest</h1></div>
-    <p>Daily picks in vision, multimodal learning, and robotics. Check the original papers for details behind the AI summaries.</p>
+    <div><p class="eyebrow">Weekly papers · <%= papers[0].issue || papers[0].date %></p><h1>arXiv Digest</h1></div>
+    <p>Friday picks in computer vision, multimodal learning, and robotics. Ranked by topic relevance. Verify AI summaries against the papers.</p>
   </header>
   <div class="filters" hidden>
     <div role="group" aria-label="Filter by topic">

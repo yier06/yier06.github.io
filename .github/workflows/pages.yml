@@ -3,7 +3,7 @@ name: Deploy Hexo to GitHub Pages
 on:
   workflow_dispatch:
   schedule:
-    - cron: '37 6 * * 1-5'
+    - cron: '37 6 * * 5'
   push:
     branches:
       - main
@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -33,7 +33,12 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      - run: python3 tools/digest.py
+      - name: Restore published digest on blog pushes
+        if: github.event_name == 'push'
+        run: python3 tools/digest.py
+      - name: Select the weekly issue
+        if: github.event_name != 'push'
+        run: python3 tools/digest.py --weekly
       - name: Summarize new papers locally
         if: github.event_name != 'push'
         continue-on-error: true
@@ -49,7 +54,11 @@ jobs:
         continue-on-error: true
         run: |
           python3 -m pip install Pillow
-          python3 tools/previews.py
+          if [ "${{ github.event_name }}" = "push" ]; then
+            python3 tools/previews.py --restore-only
+          else
+            python3 tools/previews.py
+          fi
       - run: pnpm exec hexo generate
 
       - uses: actions/upload-pages-artifact@v3

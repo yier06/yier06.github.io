@@ -8,10 +8,11 @@ Run `pnpm install --frozen-lockfile` and `pnpm exec hexo server` from the reposi
 
 ## arXiv Digest
 
-GitHub Actions runs at 06:37 UTC on weekdays and supports manual runs. Push builds sync the feed and skip model inference.
+GitHub Actions selects up to eight papers at 06:37 UTC on Fridays (14:37 in Shanghai). The issue uses the previous Thursday through Wednesday inclusive, by first submission date in UTC. Thursday is a buffer for arXiv announcements. Delayed public releases can still be missed.
 
-- `tools/digest.py` selects up to two new papers per topic from the combined cs.CV, cs.CL, and cs.RO feed. Edit TOPICS to change the title filters. The archive keeps the latest 160 papers by announcement date and deduplicates by arXiv ID.
-- Builds merge `source/_data/papers.json` with the previous deployment’s `/digest.json`. Daily updates only affect the Pages artifact. Run `python tools/digest.py feed.xml` with a local feed for offline testing.
+- `python3 tools/digest.py --weekly` queries the arXiv Atom API for cs.CV, cs.CL and cs.RO in pages of 500. Manual runs target the latest Friday. A published issue date prevents a second selection for that week. Ordinary pushes only restore the live archive and its thumbnails. A failed archive or feed request after retries stops the deployment.
+- Edit TOPICS, PRIORITY and BONUSES in `tools/digest.py`. A focused title match scores 10, a broader match 5. Add 3 for a priority title and 3 for a focused abstract match. Add up to 3 more for few-shot or open vocabulary work, deployment, benchmarks and GitHub links. Break score ties by ID. These are relevance heuristics, not assessments of paper quality.
+- Each arXiv ID gets one topic. Keep up to two per topic, sort the new issue by score, and retain 160 entries across issues. The public `/digest.json` stores history. `source/_data/papers.json` supplies the initial offline preview.
 - Scheduled and manual builds run Qwen2.5 1.5B via Ollama in Docker on the runner. English summaries fall back to abstract excerpts when inference fails. The archive survives feed outages.
 - `scripts/digest.js` exports the archive. Hexo renders the papers at build time. The browser handles search, topic filtering, and pagination.
 - `tools/previews.py` uses Pillow to prepare thumbnails from arXiv figures. Missing images fall back to the topic and paper ID. For a custom thumbnail, add `source/images/digest/<arXiv-ID>.webp`.

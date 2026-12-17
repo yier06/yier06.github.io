@@ -61,7 +61,7 @@ if __name__ == '__main__':
         try:
             if not file.exists() and p.get('cover'):
                 file.write_bytes(download('https://yier06.github.io/images/digest/'+file.name))
-            if not file.exists() and i < 8:
+            if not file.exists() and i < 8 and '--restore-only' not in sys.argv:
                 time.sleep(3)
                 preview(pid, sys.argv[1] if len(sys.argv)>1 else None)
         except Exception as err:
