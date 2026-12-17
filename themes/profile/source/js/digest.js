@@ -17,7 +17,7 @@
       el.hidden = !match || ++count > limit;
     }
     document.querySelector('.result-count').textContent = count
-      ? '共 ' + count + ' 篇' : '没有匹配的论文，请更换关键词或研究方向。';
+      ? count + (count === 1 ? ' paper' : ' papers') : 'No matches. Try another keyword or topic.';
     more.hidden = count <= limit;
   }
 

@@ -12,10 +12,10 @@ from urllib.request import Request, urlopen
 RSS = 'https://rss.arxiv.org/rss/cs.CV+cs.RO+cs.CL'
 OUTPUT = Path('source/_data/papers.json')
 TOPICS = {
-    '多模态': r'vision.language|multimodal|multi-modal|\b(?:mllms?|vlms?)\b',
-    '视觉检测': r'anomaly detection|defect|industrial inspection|object detection|segmentation|image matching|feature matching',
-    '机器人': r'robot|embodied|manipulation|vision.language.action|\bvla\b|locomotion',
-    '视觉学习': r'visual representation|3d reconstruction|depth estimation|image generation|video generation|self.supervised|visual tracking',
+    'Multimodal': r'vision.language|multimodal|multi-modal|\b(?:mllms?|vlms?)\b',
+    'Detection': r'anomaly detection|defect|industrial inspection|object detection|segmentation|image matching|feature matching',
+    'Robotics': r'robot|embodied|manipulation|vision.language.action|\bvla\b|locomotion',
+    'Vision': r'visual representation|3d reconstruction|depth estimation|image generation|video generation|self.supervised|visual tracking',
 }
 
 
@@ -34,7 +34,7 @@ def select(xml):
         abstract = ' '.join(item.findtext('description', '').partition('Abstract:')[2].split())
         if not re.fullmatch(r'\d{4}\.\d{5}', pid) or not title or not abstract:
             continue
-        topic = next((k for k in ['机器人', '多模态', '视觉检测', '视觉学习']
+        topic = next((k for k in ['Robotics', 'Multimodal', 'Detection', 'Vision']
                       if re.search(TOPICS[k], title, re.I)), None)
         if not topic:
             continue
@@ -50,7 +50,13 @@ def select(xml):
 
 def merge(old, new):
     papers = {p['id']: p for p in new}
+    # Allow the last pre-migration archive to supply its existing papers.
+    legacy_topics = {"\u591a\u6a21\u6001": "Multimodal", "\u89c6\u89c9\u68c0\u6d4b": "Detection", "\u673a\u5668\u4eba": "Robotics", "\u89c6\u89c9\u5b66\u4e60": "Vision"}
     for p in old:
+        p['topic'] = legacy_topics.get(p['topic'], p['topic'])
+        if 'tags' in p:
+            p['tags'] = [legacy_topics.get(tag, tag) for tag in p['tags']]
+        p.pop('zh', None)
         if re.fullmatch(r'\d{4}\.\d{5}', p['id']) and p['topic'] in TOPICS:
             date.fromisoformat(p['date'])
             papers[p['id']] = {**papers.get(p['id'], {}), **p}

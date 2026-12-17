@@ -3,12 +3,12 @@
 ## Source: https://github.com/hexojs/hexo/
 
 # Site
-title: 个人主页
+title: Home
 subtitle: ''
-description: 个人介绍、项目与写作
+description: Computer vision, multimodal learning, and industrial inspection.
 keywords:
-author: 你的名字
-language: zh-CN
+author: jianyueXie
+language: en
 timezone: ''
 
 # URL

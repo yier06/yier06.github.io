@@ -1,8 +1,8 @@
 # Profile and portfolio content
 profile:
   name: jianyueXie
-  role: 个人主页 · 研究 · 写作
-  intro: 在MLLM开荒的小白
+  role: Research & Engineering
+  intro: Computer Vision & Multimodal Learning
   avatar: /images/xjy_avatar.png
   email: jianyuexie77@gmail.com
 
@@ -11,8 +11,8 @@ nav:
     url: /
   - label: Projects
     url: /projects/
-  - label: 笔记
-    url: /notes/
+  - label: Blog
+    url: /blog/
   - label: Digest
     url: /digest/
   - label: About
@@ -20,16 +20,17 @@ nav:
 
 resume:
   education:
-    - [硕士, 国防科技大学, 电子信息]
-    - [本科, 杭州电子科技大学, 通信工程]
-    - [高中, 湖南省澧县第一中学, '']
+    - ['2021–2024', National University of Defense Technology, Master's in Electronic Information]
+    - ['2017–2021', Hangzhou Dianzi University, Bachelor's in Communication Engineering]
+    - ['2014–2017', Lixian No. 1 High School, Hunan]
   experience:
-    - 韶音科技
+    - ['2024–2026', Shokz, '']
+    - ['2021', Hikvision, Intern]
   honors:
-    - [国防科技大学, 启航赛一等奖]
-    - [杭州电子科技大学, 校优秀毕业生]
-    - [杭州电子科技大学, 校二等奖学金]
-    - [杭州电子科技大学, 校级三好学生]
+    - [National University of Defense Technology, 'First Prize, Qihang Competition']
+    - [Hangzhou Dianzi University, Outstanding Graduate]
+    - [Hangzhou Dianzi University, Second-Class Scholarship]
+    - [Hangzhou Dianzi University, Outstanding Student]
 
 projects:
   - title: 'MIGAA: Physical Adversarial Examples for SAR Target Recognition'
@@ -163,7 +164,7 @@ projects:
             alt: Machine-view image with target attachment regions localized on two opposing fixtures
             caption: Target-region localization — the attachment areas on both fixtures are identified to support alignment with the mesh.
 social:
-  - label: 邮箱
+  - label: Email
     url: 'mailto:jianyuexie77@gmail.com'
 
-footer_note: 研究、项目与写作
+footer_note: Research, Projects & Writing

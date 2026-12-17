@@ -3,29 +3,29 @@
   <header>
     <img src="<%= profile.avatar %>" alt="<%= profile.name %>">
     <div>
-      <p class="eyebrow">About / Curriculum vitae</p>
+      <p class="eyebrow">About / CV</p>
       <h1><%= profile.name %></h1>
-      <p>多模态大模型 · 计算机视觉 · 工业检测</p>
+      <p>Multimodal Learning · Computer Vision · Industrial Inspection</p>
       <a href="mailto:<%= profile.email %>"><%= profile.email %> ↗</a>
     </div>
   </header>
+  <% ['Education', 'Experience'].forEach(section => { %>
+    <section>
+      <h2><%= section %></h2>
+      <ul>
+        <% resume[section.toLowerCase()].forEach(([years, name, detail]) => { %>
+          <li><span><%= years %></span>
+            <div><strong><%= name %></strong><% if (detail) { %><em><%= detail %></em><% } %></div>
+          </li>
+        <% }); %>
+      </ul>
+    </section>
+  <% }); %>
   <section>
-    <h2>Education <small>教育经历</small></h2>
+    <h2>Honors &amp; Awards</h2>
     <ul>
-      <% resume.education.forEach(([degree, school, major]) => { %>
-        <li><span><%= degree %></span><strong><%= school %></strong><em><%= major %></em></li>
-      <% }); %>
-    </ul>
-  </section>
-  <section>
-    <h2>Experience <small>工作履历</small></h2>
-    <ul><% resume.experience.forEach(company => { %><li><strong><%= company %></strong></li><% }); %></ul>
-  </section>
-  <section>
-    <h2>Honors <small>荣誉奖项</small></h2>
-    <ul>
-      <% resume.honors.forEach(([school, honor]) => { %>
-        <li><strong><%= honor %></strong><em><%= school %></em></li>
+      <% resume.honors.forEach(([school, award]) => { %>
+        <li><div><strong><%= award %></strong><em><%= school %></em></div></li>
       <% }); %>
     </ul>
   </section>

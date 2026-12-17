@@ -1,12 +1,12 @@
 <main class="page-wrap collection" id="research">
   <header class="collection-head">
     <div><p class="eyebrow">Portfolio · <%= theme.projects.length %> projects</p><h1>Projects</h1></div>
-    <p>从对抗样本研究到工业视觉应用，记录我在算法研究、检测与标注工具上的实践。</p>
+    <p>My work on adversarial examples, signal processing, and computer vision tools for inspection and annotation.</p>
   </header>
     <div class="project-grid">
       <% theme.projects.forEach(function(project, index) { %>
         <article class="project-card" id="project-<%= index+1 %>">
-          <div class="project-card-top"><span class="eyebrow"><%= project.type || '项目' %></span><span class="project-number"><%= String(index + 1).padStart(2, '0') %></span></div>
+          <div class="project-card-top"><span class="eyebrow"><%= project.type || 'Project' %></span><span class="project-number"><%= String(index + 1).padStart(2, '0') %></span></div>
           <h2><%= project.title %></h2>
           <p><%= project.description %></p>
           <% if (project.images && project.images.length && !project.media_slides) { %>

@@ -1,11 +1,11 @@
 <%
   const displayName = (theme.profile && theme.profile.name) || config.author || config.title;
-  const pageTitle = page.title ? `${page.title} · ${config.title}` : `${displayName} · ${config.title}`;
-  const active = is_home() ? '/' : (is_post() || is_archive() || is_tag() || is_category()) ? '/notes/' : '/' + page.path.replace(/index\.html$/, '');
+  const pageTitle = page.title ? page.title + ' · ' + displayName : (is_home() ? displayName : 'Archive · ' + displayName);
+  const active = is_home() ? '/' : (is_post() || is_archive() || is_tag() || is_category()) ? '/blog/' : '/' + page.path.replace(/index\.html$/, '');
   const navItems = theme.nav || [];
 %>
 <!doctype html>
-<html lang="<%= config.language || 'zh-CN' %>">
+<html lang="<%= config.language || 'en' %>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,7 +17,7 @@
 <body>
   <header class="site-header">
     <a class="brand" href="<%- url_for('/') %>"><%= displayName %></a>
-    <nav class="site-nav" aria-label="主导航">
+    <nav class="site-nav" aria-label="Main navigation">
       <% navItems.forEach(function(item) { %>
         <a<%- active === item.url ? ' aria-current="page"' : '' %> href="<%- url_for(item.url) %>"><%= item.label %></a>
       <% }); %>
@@ -28,7 +28,7 @@
 
   <footer class="site-footer">
     <a class="brand" href="<%- url_for('/') %>"><%= displayName %></a>
-    <span><%= theme.footer_note || '个人主页与写作' %></span>
+    <span><%= theme.footer_note || 'Research & Writing' %></span>
     <div class="footer-links">
       <% (theme.social || []).forEach(function(item) { if (item.url) { %>
         <a href="<%- item.url %>" target="_blank" rel="noopener noreferrer"><%= item.label %></a>

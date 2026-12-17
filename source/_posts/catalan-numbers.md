@@ -1,174 +1,173 @@
 ---
-title: 卡特兰数从何而来？从合法括号到两种计数方法
+title: Two Ways to Count Balanced Parentheses with Catalan Numbers
 date: 2026-12-16 10:00:00
-description: 从多边形剖分和括号匹配出发，沿着递推与生成函数、组合计数与反射法两条路线，推导卡特兰数公式。
+description: From polygon triangulations to balanced parentheses, derive the Catalan formula with generating functions and the reflection principle.
 tags:
-  - 组合数学
-  - 生成函数
+  - Combinatorics
+  - Generating Functions
 ---
 
-一个凸五边形有多少种方法能用互不相交的对角线分成三角形？三对括号又能写出多少种合法表达式？两道题的答案都是 5。把五边形换成六边形，把括号增加到四对，答案又同时变成了 14。为什么这两个问题会得到同一串数？
+How many ways can you triangulate a convex pentagon using noncrossing diagonals? How many balanced strings can you make with three pairs of parentheses? Both answers are 5. Move to a hexagon and four pairs, and both answers become 14. Why do these two problems produce the same sequence?
 
 <!-- more -->
 
-## 一、卡特兰数从何而来
+## 1. Where the Catalan numbers come from
 
-先从凸多边形的三角剖分说起。给多边形选定一条底边。无论怎样剖分，底边都恰好属于一个三角形。沿着这个三角形的另外两条边看过去，左右各剩下一个可以独立剖分的区域，其中一边也可能为空。
+Pick one edge of a convex polygon as the base. Every triangulation has exactly one triangle touching that base. Its other two sides divide the rest of the polygon into two regions that can be triangulated independently. Either region can be empty.
 
-以凸五边形 ABCDE 为例，固定 AE 为底边，三角形的第三个顶点有三种选法。
+For a convex pentagon ABCDE with base AE, the third vertex has three possible positions.
 
-- 选 B，切下三角形 ABE，剩下四边形 BCDE，有 2 种剖分。
-- 选 C，切下三角形 ACE，剩下 ABC 和 CDE 两个三角形，只有 1 种剖分。
-- 选 D，切下三角形 ADE，剩下四边形 ABCD，有 2 种剖分。
+- Choose B. Triangle ABE leaves quadrilateral BCDE, with two triangulations.
+- Choose C. Triangle ACE leaves triangles ABC and CDE, with just one choice.
+- Choose D. Triangle ADE leaves quadrilateral ABCD, with two triangulations.
 
-合起来有 2 + 1 + 2 = 5 种。这里最有用的一步是**固定一个能唯一确定的部分，把剩下的对象拆成两个规模更小的同类问题**。只要左右两边能够独立选择，固定大小时就用乘法，遍历所有大小时再用加法。
+That gives 2 + 1 + 2 = 5. The key step is to **identify a unique piece that leaves two smaller instances of the same problem**. For fixed sizes, multiply the independent counts. Then add across all possible sizes.
 
-用三角形的个数 n 衡量规模，一个凸 (n + 2) 边形恰好分成 n 个三角形。把空区域的处理方式记为 1 种，从 n = 0 开始，剖分数依次为
+Let n count the triangles. A convex polygon with n + 2 sides splits into n triangles. Counting the empty region as one choice, the sequence starting at n = 0 is
 
 > 1，1，2，5，14，42，132，429，1430，……
 
-这就是**卡特兰数（Catalan numbers）**，第 n 项记作 Cₙ。下面换一个更容易逐步追踪的例子，看看这串数怎样从题目中自然出现。
+These are the **Catalan numbers**, written Cₙ. A second example makes each step of the count easy to follow.
 
-## 二、例题：6 对括号能写出多少种合法表达式？
+## 2. How many balanced strings can six pairs make?
 
-括号可以嵌套，也可以并列。例如 `(())()` 合法，`())(()` 不合法。虽然两串都有 3 个左括号和 3 个右括号，但第二串的第 3 个字符已经找不到可以匹配的左括号。
+Parentheses can nest or sit side by side. Both `(())()` and `())(()` have three opening and three closing parentheses. Only the first is balanced. The third character in the second string has no opening parenthesis to match.
 
-从左往右扫描，遇到左括号加 1，遇到右括号减 1。把累计值叫作“高度”，它表示当前有多少个左括号尚未闭合。
+Scan from left to right, adding 1 for each opening parenthesis and subtracting 1 for each closing parenthesis. Call the running total the height. It counts the opening parentheses still waiting for a match.
 
-<pre>位置   0  1  2  3  4  5  6
-合法      (  (  )  )  (  )
-高度   0  1  2  1  0  1  0
+<pre>Position  0  1  2  3  4  5  6
+Valid        (  (  )  )  (  )
+Height    0  1  2  1  0  1  0
 
-非法      (  )  )  (  (  )
-高度   0  1  0 −1  0  1  0</pre>
+Invalid      (  )  )  (  (  )
+Height    0  1  0 −1  0  1  0</pre>
 
-一个括号串合法，当且仅当**途中高度始终非负，最后回到 0**。从这个条件出发，有两种思路。第一种看合法串第一次回到 0 的位置，第二种看非法串第一次跌到 −1 的位置。
+A string is balanced exactly when **its height never drops below zero and ends at zero**. We can count valid strings by their first return to zero, or count invalid strings by their first visit to −1.
 
-## 三、解法一：从递推关系推导卡特兰数公式
+## 3. A recurrence and a generating function
 
-### 1. 第一对括号在哪里闭合？
+### Where does the first pair close?
 
-任何非空合法串都以左括号开头。高度第一次回到 0 时，读到的右括号恰好与第一个左括号匹配。因此整个串可以唯一写成 `(X)Y`。X 在这对括号里面，Y 在它后面，两者都是合法串，都允许为空。
+Every nonempty balanced string starts with an opening parenthesis. The first time the height returns to zero, we have found its match. This gives a unique decomposition `(X)Y`. Both the inside string X and the trailing string Y are balanced, and either can be empty.
 
-以 3 对括号为例，按 X 含有几对括号分组。
+Group the strings with three pairs by the number of pairs in X.
 
-- X 有 0 对，Y 有 2 对，得到 `()()()` 和 `()(())`。
-- X 有 1 对，Y 有 1 对，得到 `(())()`。
-- X 有 2 对，Y 有 0 对，得到 `(()())` 和 `((()))`。
+- With zero pairs in X and two in Y, we get `()()()` and `()(())`.
+- With one pair in each, we get `(())()`.
+- With two pairs in X and none in Y, we get `(()())` and `((()))`.
 
-又是 2 + 1 + 2。开头五边形中的底边三角形，对应这里第一个左括号及其匹配的右括号。两边剩下的区域，恰好对应 X 和 Y。
+Again we get 2 + 1 + 2. The first matching pair plays the role of the triangle on the base. X and Y correspond to the two remaining regions.
 
-### 2. 写出递推式，直接算出答案
+### Counting with the recurrence
 
-拿走这一对括号后，还剩 n − 1 对。如果 X 占 i 对，Y 就占 n − 1 − i 对。左右任意搭配都能得到合法串，而不同的 i 对应不同的首次回零位置，互不重复。因此
+Removing the first matching pair leaves n − 1 pairs. If X contains i pairs, then Y contains n − 1 − i. Every combination works. Different values of i give different first returns to zero, so there is no double counting.
 
 <div style="overflow-x:auto;padding:0.65em 0;font-size:1.2em"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>C</mi><mrow><mi>n</mi></mrow></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><msub><mi>C</mi><mrow><mi>i</mi></mrow></msub><msub><mi>C</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn><mo>−</mo><mi>i</mi></mrow></msub></math></div>
 
-初值 C₀ = 1，因为空串本身就是一种选择。逐项计算得到 C₁ 到 C₅ 分别为 1、2、5、14、42。代入第六项，利用左右对称合并相同的乘积。
+The empty string gives C₀ = 1. The next five terms are 1, 2, 5, 14, and 42. For the sixth term, symmetry lets us combine equal products.
 
 <div style="overflow-x:auto;padding:0.65em 0;font-size:1.2em"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>C</mi><mrow><mn>6</mn></mrow></msub><mo>=</mo><mn>2</mn><mo>×</mo><mo>(</mo><mn>1</mn><mo>×</mo><mn>42</mn><mo>+</mo><mn>1</mn><mo>×</mo><mn>14</mn><mo>+</mo><mn>2</mn><mo>×</mo><mn>5</mn><mo>)</mo><mo>=</mo><mn>132</mn></math></div>
 
-到这里已经解出了例题。如果想知道怎样跳过前面的各项，直接求第 n 项，可以继续把递推式化成通项公式。
+That answers the six-pair question. To compute any term directly, we can turn the recurrence into a closed formula.
 
-### 3. 用生成函数把求和变成乘法
+### Turning the sum into a product
 
-把每个 Cₙ 放在 x 的 n 次项前面，组成一个形式幂级数。x 的指数用来记录括号对数。
+Build a formal power series whose coefficient of xⁿ is Cₙ. The exponent tracks the number of pairs.
 
 <div style="overflow-x:auto;padding:0.65em 0;font-size:1.2em"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mn>1</mn><mo>+</mo><mi>x</mi><mo>+</mo><mn>2</mn><msup><mrow><mi>x</mi></mrow><mrow><mn>2</mn></mrow></msup><mo>+</mo><mn>5</mn><msup><mrow><mi>x</mi></mrow><mrow><mn>3</mn></mrow></msup><mo>+</mo><mo>⋯</mo></math></div>
 
-把 F(x) 与自身相乘时，第一份里次数为 i 的项和第二份里次数为 j 的项相乘，次数就变成 i + j。比如平方后 x² 的系数是 1 × 2 + 1 × 1 + 2 × 1 = 5，正好等于 C₃。
+In the product F(x)F(x), terms of degrees i and j contribute to degree i + j. For example, the coefficient of x² is 1 × 2 + 1 × 1 + 2 × 1 = 5, exactly C₃.
 
-一般地，平方后 x 的 n − 1 次项系数就是递推式右边的和。再乘一个 x，补上最外面那对括号，最后加上空串贡献的常数 1，就得到
+In general, the coefficient of degree n − 1 in the square is the sum in our recurrence. Multiplying by x accounts for the outer pair. Adding 1 accounts for the empty string.
 
 <div style="overflow-x:auto;padding:0.65em 0;font-size:1.2em"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mn>1</mn><mo>+</mo><mi>x</mi><msup><mrow><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mrow><mn>2</mn></mrow></msup></math></div>
 
-把 F(x) 当作未知数，解一元二次方程。两个根中，只有取减号时分子常数项为 0，除以 x 后才不会出现负次幂。
+Solve the quadratic for F(x). Only the root with the minus sign has a numerator with zero constant term, so dividing by x introduces no negative powers.
 
 <div style="overflow-x:auto;padding:0.65em 0;font-size:1.2em"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msqrt><mn>1</mn><mo>−</mo><mn>4</mn><mi>x</mi></msqrt></mrow><mrow><mn>2</mn><mi>x</mi></mrow></mfrac></math></div>
 
-### 4. 读出第 n 项
+### Extracting the nth term
 
-直接展开根式稍显繁琐。先把两边乘以 x，再求导，根式就移到了分母。
+We can simplify the expansion by multiplying both sides by x and differentiating. That moves the square root into the denominator.
 
 <div style="overflow-x:auto;padding:0.65em 0;font-size:1.2em"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mo>(</mo><mi>x</mi><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mo>′</mo><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><msqrt><mn>1</mn><mo>−</mo><mn>4</mn><mi>x</mi></msqrt></mrow></mfrac></math></div>
 
-左边很好理解。原来的 x 的 n 次项先升一次，再求导降一次，系数就从 Cₙ 变成了 (n + 1)Cₙ。
+On the left, multiplication raises each exponent by one and differentiation lowers it again. The coefficient of xⁿ becomes (n + 1)Cₙ.
 
-右边用广义二项式展开。对于 (1 − 4x) 的 −1/2 次幂，取 x 的 n 次项时，把指数从 −1/2 开始依次减 1，连乘 n 项，除以 n!，再乘以 (−4) 的 n 次方。负号恰好抵消，得到
+On the right, apply the generalized binomial theorem to (1 − 4x) raised to −1/2. Multiply n descending factors starting at −1/2, divide by n!, and multiply by (−4)ⁿ. The signs cancel.
 
 <div style="overflow-x:auto;padding:0.65em 0;font-size:1.2em"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mfrac><mrow><mn>1</mn><mo>×</mo><mn>3</mn><mo>×</mo><mo>⋯</mo><mo>×</mo><mo>(</mo><mn>2</mn><mi>n</mi><mo>−</mo><mn>1</mn><mo>)</mo></mrow><mrow><mi>n</mi><mo>!</mo></mrow></mfrac><mo>×</mo><msup><mrow><mn>2</mn></mrow><mrow><mi>n</mi></mrow></msup></math></div>
 
-分子里的奇数乘积等于 (2n)! 除以所有偶数的乘积，而 2 × 4 × ⋯ × 2n = 2ⁿ n!。代回去，两个 2ⁿ 抵消。比较等式两边同次项的系数，就得到
+The product of odd factors is (2n)! divided by the product of even factors, and 2 × 4 × ⋯ × 2n = 2ⁿ n!. Substitute, cancel the powers of two, and compare coefficients.
 
 <div style="overflow-x:auto;padding:0.65em 0;font-size:1.2em"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mo>(</mo><mi>n</mi><mo>+</mo><mn>1</mn><mo>)</mo><msub><mi>C</mi><mrow><mi>n</mi></mrow></msub><mo>=</mo><mfrac><mrow><mo>(</mo><mn>2</mn><mi>n</mi><mo>)</mo><mo>!</mo></mrow><mrow><mi>n</mi><mo>!</mo><mi>n</mi><mo>!</mo></mrow></mfrac><mo>=</mo><mo>(</mo><mfrac linethickness="0"><mrow><mn>2</mn><mi>n</mi></mrow><mrow><mi>n</mi></mrow></mfrac><mo>)</mo></math></div>
 
-两边同除以 n + 1，得到**卡特兰数通项公式**。
+Dividing by n + 1 gives the **closed form for the Catalan numbers**.
 
 <div style="overflow-x:auto;padding:0.65em 0;font-size:1.2em"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>C</mi><mrow><mi>n</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></mfrac><mo>(</mo><mfrac linethickness="0"><mrow><mn>2</mn><mi>n</mi></mrow><mrow><mi>n</mi></mrow></mfrac><mo>)</mo><mo>=</mo><mfrac><mrow><mo>(</mo><mn>2</mn><mi>n</mi><mo>)</mo><mo>!</mo></mrow><mrow><mi>n</mi><mo>!</mo><mo>(</mo><mi>n</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>!</mo></mrow></mfrac></math></div>
 
-这里的 n + 1 来自求导时落下来的指数。接下来换一种方法，从排列数量的角度解释同一个因子。
+Here the factor n + 1 came from differentiation. We can also explain it by counting arrangements directly.
 
-## 四、解法二：用组合数学和反射法直接计数
+## 4. Counting by reflection
 
-### 1. 先数全部排列
+### Count all arrangements
 
-在 2n 个位置里选出 n 个放左括号，剩下的位置自动放右括号。总数为
+Choose n of the 2n positions for opening parentheses. The remaining positions must hold closing parentheses.
 
 <div style="overflow-x:auto;padding:0.65em 0;font-size:1.2em"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mo>(</mo><mfrac linethickness="0"><mrow><mn>2</mn><mi>n</mi></mrow><mrow><mi>n</mi></mrow></mfrac><mo>)</mo><mo>=</mo><mfrac><mrow><mo>(</mo><mn>2</mn><mi>n</mi><mo>)</mo><mo>!</mo></mrow><mrow><mi>n</mi><mo>!</mo><mi>n</mi><mo>!</mo></mrow></mfrac></math></div>
 
-这里不需要额外除以 2。左括号和右括号的位置有不同的用途，交换它们会改变字符串。也不能假设交换后恰有一个串合法，例如 `())(` 和 `)(()` 互为交换，两个却都不合法。
+There is no extra factor of two. Swapping opening and closing parentheses changes the string, and both versions can be invalid. For instance, swapping `())(` gives `)(()`.
 
-### 2. 把非法串变成没有前缀限制的串
+### Remove the prefix constraint
 
-非法串一定会在某一步第一次到达 −1。只交换从开头到这一步的所有左右括号，后面的字符保持不变。用 A 代表左括号，B 代表右括号，竖线标记切分位置。
+Every invalid string reaches −1 for the first time somewhere. Swap opening and closing parentheses up to and including that step. Leave the rest untouched. Write A for an opening parenthesis and B for a closing one. The vertical bar marks the cut.
 
-<pre>原串   A  B  B │ A  A  B
-高度   1  0 −1 │ 0  1  0
+<pre>Original    A  B  B │ A  A  B
+Height      1  0 −1 │ 0  1  0
 
-变换   B  A  A │ A  A  B
-高度  −1  0  1 │ 2  3  2</pre>
+Reflected   B  A  A │ A  A  B
+Height     −1  0  1 │ 2  3  2</pre>
 
-原前缀里 B 恰好多一个，互换后 A 恰好多一个。整个串因此多了一个 A、少了一个 B，从各 n 个变成 n + 1 个 A 和 n − 1 个 B。把高度画成折线，前缀就像沿着水平轴翻了过去，所以叫作**反射法**。
+The original prefix had one extra B. The reflected prefix has one extra A. The whole string now contains n + 1 copies of A and n − 1 copies of B. Plotting the height shows the prefix reflected across the horizontal axis, hence the name **reflection principle**.
 
-### 3. 证明没有遗漏，也没有重复
+### Why the correspondence is one-to-one
 
-反过来，任取一个含 n + 1 个 A 和 n − 1 个 B 的串。它从 0 出发，最终到达 2，每次只变化 1，所以一定会经过 +1。
+Start with any string containing n + 1 copies of A and n − 1 copies of B. Its height starts at 0 and ends at 2. With unit steps, it must pass through +1.
 
-找到第一次到达 +1 的位置，翻转到这里为止的前缀。此前的高度都不大于 0，翻转后都不小于 0，而这一位置的 +1 变成了 −1。这样就精确还原了第一次出错的位置，同时 A 和 B 的总数又各自回到 n 个。
+Reflect the prefix ending at the first visit to +1. All earlier heights were at most zero, so they become nonnegative. The +1 becomes −1, restoring the first invalid step and bringing the counts of A and B back to n each.
 
-两个变换互为逆操作。因此只要选出 n − 1 个位置放 B，就数完了全部非法串。用总数减去非法数，得到
+These operations undo each other. Choosing n − 1 positions for B therefore counts every invalid string exactly once. Subtract this count from the total.
 
 <div style="overflow-x:auto;padding:0.65em 0;font-size:1.2em"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>C</mi><mrow><mi>n</mi></mrow></msub><mo>=</mo><mo>(</mo><mfrac linethickness="0"><mrow><mn>2</mn><mi>n</mi></mrow><mrow><mi>n</mi></mrow></mfrac><mo>)</mo><mo>−</mo><mo>(</mo><mfrac linethickness="0"><mrow><mn>2</mn><mi>n</mi></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></mfrac><mo>)</mo></math></div>
 
-### 4. 化简并代入 6 对括号
+### Simplify and plug in six pairs
 
-把两个组合数分别展开，非法数占总数的比例为
+Expanding the binomial coefficients gives the proportion of invalid strings.
 
 <div style="overflow-x:auto;padding:0.65em 0;font-size:1.2em"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mfrac><mrow><mi>n</mi><mo>!</mo><mi>n</mi><mo>!</mo></mrow><mrow><mo>(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>!</mo><mo>(</mo><mi>n</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>!</mo></mrow></mfrac><mo>=</mo><mfrac><mrow><mi>n</mi></mrow><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></mfrac></math></div>
 
-所以合法比例是 1 − n/(n + 1) = 1/(n + 1)。这个结果与生成函数推导出的通项完全一致。
+The valid fraction is 1 − n/(n + 1) = 1/(n + 1), exactly what the generating function gave us.
 
 <div style="overflow-x:auto;padding:0.65em 0;font-size:1.2em"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>C</mi><mrow><mn>6</mn></mrow></msub><mo>=</mo><mo>(</mo><mfrac linethickness="0"><mrow><mn>12</mn></mrow><mrow><mn>6</mn></mrow></mfrac><mo>)</mo><mo>−</mo><mo>(</mo><mfrac linethickness="0"><mrow><mn>12</mn></mrow><mrow><mn>5</mn></mrow></mfrac><mo>)</mo><mo>=</mo><mn>924</mn><mo>−</mo><mn>792</mn><mo>=</mo><mn>132</mn></math></div>
 
-两种解法各抓住了一个唯一的位置。**第一次回到 0** 把合法串拆成两个独立的子问题，适合写递推。**第一次到达 −1** 则给非法串确定了唯一的翻转位置，适合做减法计数。
+Each method singles out a unique event. The **first return to zero** splits valid strings into two independent parts. The **first visit to −1** tells us where to reflect an invalid string so we can count it by subtraction.
 
-## 五、衍生问题：如何判断该用第几项？
+## 5. Which Catalan number fits?
 
-### 栈的操作序列
+### Stack operations
 
-有 n 个元素按固定顺序入栈，允许在入栈过程中穿插出栈，最后栈为空。把入栈记为左括号、出栈记为右括号，栈内元素个数就是高度。不能从空栈弹出元素，正好对应高度不能为负，所以合法操作序列有 Cₙ 种。
+Push n elements in a fixed order, interleaving pops until the stack is empty. Encode a push as an opening parenthesis and a pop as a closing one. Height is the stack size. Since we cannot pop from an empty stack, there are Cₙ valid operation sequences.
 
-### 不越过对角线的格点路径
+### Lattice paths below the diagonal
 
-从 (0, 0) 走到 (n, n)，每步只能向右或向上走一个单位，要求始终满足 y ≤ x。此时高度就是 x − y。向右走加 1，向上走减 1，路径与合法括号串一一对应，因此共有 Cₙ 条。
+Walk from (0, 0) to (n, n) using unit steps right or up, keeping y ≤ x. The height x − y rises on a right step and falls on an upward step. The same correspondence gives Cₙ paths.
 
-### 有序二叉树的形态
+### Ordered binary trees
 
-只看树形，区分左右子树。把空树编码成空串，把非空树编码成 `(X)Y`，其中 X 和 Y 分别是左右子树的编码。第一次回到 0 就能确定左子树编码在哪里结束，因此可以从字符串唯一地还原整棵树。每个节点贡献一对括号，n 个节点就有 Cₙ 种树形。
+Distinguish left and right subtrees. Encode an empty tree as the empty string and a nonempty tree as `(X)Y`, where X and Y encode the left and right subtrees. The first return to zero identifies the end of X, so the tree can be reconstructed uniquely. Each node adds one pair, giving Cₙ shapes for n nodes.
 
-### 回到开头的凸多边形
+### Back to polygons
 
-凸 m 边形剖分后有 m − 2 个三角形。递推中每次取走一个底边三角形，因此对应的下标是 m − 2。比如凸八边形的剖分数和 6 对括号的合法排法一样，都是 C₆ = 132。
+A convex polygon with m sides has m − 2 triangles in any triangulation. Each recurrence step removes one base triangle, so the index is m − 2. A convex octagon has as many triangulations as six pairs have balanced strings, C₆ = 132.
 
-遇到新题时，可以先问自己两个问题。能否把过程记成等量的加一和减一，且途中不允许为负？能否唯一地取出一个基本单元，让剩余部分分成左右两个独立的同类问题？找到对应关系后，再数清有多少个基本单元，就能确定卡特兰数的下标。
-
+For a new problem, ask two questions. Can you encode it as equal numbers of up and down steps that never dip below zero? Can you remove a uniquely determined unit and split the rest into two independent problems of the same kind? Once you see the correspondence, count the units to find the index.

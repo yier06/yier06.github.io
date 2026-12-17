@@ -1,5 +1,5 @@
 ---
-title: 关于
+title: About
 layout: about
-description: jianyueXie 的个人介绍与联系方式
+description: Education, experience, awards, and contact details.
 ---

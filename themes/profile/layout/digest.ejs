@@ -2,21 +2,21 @@
 <main class="page-wrap collection digest">
   <header class="collection-head">
     <div><p class="eyebrow">Daily papers · <%= papers[0].date %></p><h1>arXiv Digest</h1></div>
-    <p>每日精选多模态、计算机视觉与机器人论文。中文速读由 AI 生成，请以原文为准。</p>
+    <p>Daily picks in vision, multimodal learning, and robotics. Check the original papers for details behind the AI summaries.</p>
   </header>
   <div class="filters" hidden>
-    <div role="group" aria-label="研究方向">
-      <% ['全部', ...new Set(papers.map(p => p.topic))].forEach((topic, i) => { %>
+    <div role="group" aria-label="Filter by topic">
+      <% ['All', ...new Set(papers.map(p => p.topic))].forEach((topic, i) => { %>
         <button type="button" aria-pressed="<%= i === 0 %>" data-topic="<%= i ? topic : '' %>"><%= topic %></button>
       <% }); %>
     </div>
-    <input type="search" placeholder="搜索标题、作者、关键词" aria-label="搜索标题、作者、关键词">
+    <input type="search" placeholder="Search titles, authors, or keywords" aria-label="Search titles, authors, or keywords">
   </div>
-  <p class="result-count" role="status">共 <%= papers.length %> 篇</p>
+  <p class="result-count" role="status"><%= papers.length %> papers</p>
   <div class="cards">
     <% papers.forEach(function(paper) { %>
       <article class="paper" data-topic="<%= paper.topic %>">
-        <a class="cover" href="https://arxiv.org/html/<%= paper.id %>v1" aria-label="查看论文网页版 <%= paper.title %>">
+        <a class="cover" href="https://arxiv.org/html/<%= paper.id %>v1" aria-label="Read online <%= paper.title %>">
           <span><%= paper.topic %><small>arXiv / <%= paper.id %></small></span>
           <% if (paper.cover) { %>
             <img src="/images/digest/<%= paper.id %>.webp" alt="<%= paper.title %>" loading="lazy" onerror="this.remove()">
@@ -24,7 +24,7 @@
         </a>
         <div class="paper-meta"><b>Focus</b> <%= paper.category || paper.topic %> · <%= paper.id %><time><%= paper.date.slice(5) %></time></div>
         <h2 lang="en"><a href="https://arxiv.org/abs/<%= paper.id %>"><%= paper.title %></a></h2>
-        <p class="lead"><%= paper.zh || paper.highlight %></p>
+        <p class="lead"><%= paper.summary || paper.highlight %></p>
         <p class="authors"><%= paper.authors %></p>
         <div class="keywords">
           <% (paper.tags || [paper.topic]).forEach(tag => { %><span><%= tag %></span><% }); %>
@@ -35,18 +35,18 @@
           <a href="https://arxiv.org/pdf/<%= paper.id %>">PDF</a>
         </div>
         <dialog aria-labelledby="title-<%= paper.id %>">
-          <form method="dialog"><button aria-label="关闭" autofocus>×</button></form>
+          <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
           <p class="eyebrow">arXiv · <%= paper.id %> · <%= paper.date %></p>
           <h2 id="title-<%= paper.id %>"><%= paper.title %></h2>
           <p class="authors"><%= paper.authors %></p>
-          <% if (paper.zh) { %><h3>中文速读</h3><p><%= paper.zh %></p><% } %>
+          <% if (paper.summary) { %><h3>In brief</h3><p><%= paper.summary %></p><% } %>
           <h3>Abstract</h3><p lang="en"><%= paper.abstract %></p>
-          <a href="https://arxiv.org/pdf/<%= paper.id %>">阅读 PDF ↗</a>
+          <a href="https://arxiv.org/pdf/<%= paper.id %>">Read PDF ↗</a>
         </dialog>
-        <noscript><details><summary>英文摘要</summary><%= paper.abstract %></details></noscript>
+        <noscript><details><summary>Abstract</summary><%= paper.abstract %></details></noscript>
       </article>
     <% }); %>
   </div>
-  <button class="more" type="button" hidden>查看更多 ↓</button>
+  <button class="more" type="button" hidden>Load more ↓</button>
 </main>
 <script defer src="/js/digest.js"></script>

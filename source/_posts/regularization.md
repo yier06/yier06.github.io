@@ -1,124 +1,124 @@
 ---
-title: 为什么正则化能减少过拟合？
+title: Why Does Regularization Reduce Overfitting?
 date: 2026-12-16 17:25:00
-description: 从两个训练误差不同的模型出发，推导 L2 正则化与权重衰减的关系，再用偏差与方差解释泛化误差为什么可能下降。
+description: A worked example connects L2 regularization to weight decay and explains when trading bias for lower variance improves test performance.
 tags:
-  - 机器学习
-  - 正则化
+  - Machine Learning
+  - Regularization
 ---
 
-两个模型在同一批数据上训练，A 的均方误差是 0.01，B 的是 0.05。为什么我们有时会主动选择 B？
+Two models train on the same data. Model A has a mean squared error of 0.01. Model B scores 0.05. Why might we deliberately choose B?
 
-关键在于**换一批样本后，模型学到的规律还能保留多少**。正则化（Regularization）给模型选择加上额外的约束。如果约束恰好能抑制模型对偶然特征的依赖，训练误差即使略有上升，新样本上的误差也可能下降。
+The question is **how much of what the model learned will hold up on a fresh sample**. Regularization adds constraints to model selection. If a constraint discourages reliance on accidental patterns, a small increase in training error can buy a decrease in error on new data.
 
 <!-- more -->
 
-## 一、过拟合是怎么发生的？
+## 1. How does overfitting happen?
 
-假设我们反复拍摄同一场景，用图像亮度 x 预测传感器读数 y。即使光照不变，读数也会有小幅波动。可以把读数写成
+Imagine photographing the same scene repeatedly and using image brightness x to predict a sensor reading y. Even under constant lighting, readings fluctuate slightly. We can write each reading as
 
 <div class="reg-eq"><math display="block"><mi>y</mi><mo>=</mo><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>+</mo><mi>ε</mi></math></div>
 
-其中 f(x) 是给定亮度时的平均读数，ε 是这一次测量的随机偏差。如果每个亮度只测了一次，一条穿过所有采样点的曲线就能得到零训练误差。再测一次，原来偏高的点可能偏低，曲线上为追随这些点而出现的起伏就会带来额外误差。
+Here f(x) is the average reading at brightness x, and ε is the random deviation in this measurement. With one reading at each brightness, a curve through every point achieves zero training error. Take another measurement and a previously high reading may come in low. The bends that followed the original noise now cost us accuracy.
 
-| 拟合状态 | 训练误差 | 新样本误差 | 典型表现 |
+| Fit | Training error | Error on new data | Typical behavior |
 | --- | --- | --- | --- |
-| 欠拟合 | 高 | 高 | 连主要趋势也没学到 |
-| 适当拟合 | 较低 | 较低 | 换一批数据仍能预测主要趋势 |
-| 过拟合 | 很低 | 相对较高 | 把某次采样的波动也当成了规律 |
+| Underfitting | High | High | Misses the main trend |
+| Good fit | Low | Low | Recovers the trend on fresh samples |
+| Overfitting | Very low | Relatively high | Treats sample noise as signal |
 
-## 二、L2 正则化如何改变模型选择？
+## 2. How L2 changes model selection
 
-用 N 个样本训练模型，记第 i 个样本的真实值为 yᵢ，预测值为 ŷᵢ。用均方误差衡量拟合程度，再给权重向量 w 加上平方范数惩罚，得到目标函数
+For N training examples, let yᵢ be the target and ŷᵢ the prediction for example i. Add a squared-norm penalty on the weight vector w to the mean squared error.
 
 <div class="reg-eq"><math display="block"><mi>J</mi><mo>(</mo><mi>w</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msup><mrow><mo>(</mo><msub><mi>ŷ</mi><mi>i</mi></msub><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><mi>λ</mi><msubsup><mrow><mo>‖</mo><mi>w</mi><mo>‖</mo></mrow><mn>2</mn><mn>2</mn></msubsup></math></div>
 
-第一项是训练误差，第二项是所有受惩罚权重的平方和乘以系数 λ。回到开头的例子，假设两个模型使用相同的特征尺度和参数表示，取 λ = 0.01。
+The first term measures training error. The second multiplies the sum of the squared penalized weights by λ. Return to models A and B, assume identical feature scales and parameterizations, and set λ = 0.01.
 
-| 模型 | 训练误差 | 权重平方和 | 正则项 | 总损失 |
+| Model | Training error | Sum of squared weights | Penalty | Total loss |
 | --- | ---: | ---: | ---: | ---: |
 | A | 0.01 | 100 | 1.00 | 1.01 |
 | B | 0.05 | 2 | 0.02 | **0.07** |
 
-从 B 换到 A，训练误差只减少了 0.04，正则项却增加了 0.98。所以按这个目标函数，B 胜出。**这笔账解释了优化器为什么选 B。要知道 B 能否在新数据上胜出，还得看验证集。**
+Moving from B to A cuts training error by only 0.04 while increasing the penalty by 0.98. B wins on this objective. **The objective explains the optimizer’s choice. Validation data tells us whether B also wins on fresh examples.**
 
-## 三、权重大小和预测稳定性有什么关系？
+## 3. Weight size and prediction stability
 
-对线性模型 y = wx + b，输入变化 Δx 时，输出变化恰好是 Δy = wΔx。把输入扰动固定在 0.01，就能看出权重的影响。
+For a linear model y = wx + b, changing the input by Δx changes the output by exactly Δy = wΔx. Fix the input perturbation at 0.01 to see the effect of w.
 
-| 权重 w | 输入变化 Δx | 输出变化 Δy |
+| Weight w | Input change Δx | Output change Δy |
 | ---: | ---: | ---: |
 | 0.1 | 0.01 | 0.001 |
 | 1 | 0.01 | 0.01 |
 | 10 | 0.01 | 0.1 |
 | 100 | 0.01 | 1 |
 
-推广到多维线性模型，由柯西–施瓦茨不等式可得
+For a multidimensional linear model, the Cauchy–Schwarz inequality gives
 
 <div class="reg-eq"><math display="block"><mo>|</mo><mi>Δy</mi><mo>|</mo><mo>=</mo><mo>|</mo><msup><mi>w</mi><mo>⊤</mo></msup><mi>Δx</mi><mo>|</mo><mo>≤</mo><msub><mrow><mo>‖</mo><mi>w</mi><mo>‖</mo></mrow><mn>2</mn></msub><msub><mrow><mo>‖</mo><mi>Δx</mi><mo>‖</mo></mrow><mn>2</mn></msub></math></div>
 
-在相同的输入尺度下，限制权重范数就限制了输入扰动可能造成的最大输出变化。如果真实规律本来就很陡，过度限制权重也会把有用的变化压掉。
+At a fixed input scale, limiting the weight norm bounds the largest output change a perturbation can cause. If the true relationship is steep, too much regularization can suppress useful variation.
 
-对于由 L 层线性变换和 ReLU 激活组成的前馈网络，ReLU 不会放大两点之间的欧氏距离。把各层的放大倍数相乘，可以得到
+Now consider a feedforward network with L linear transformations and ReLU activations. ReLU cannot increase the Euclidean distance between two points. Multiplying the amplification factors across layers gives
 
 <div class="reg-eq"><math display="block"><msub><mrow><mo>‖</mo><mi>f</mi><mo>(</mo><mi>x</mi><mo>+</mo><mi>Δx</mi><mo>)</mo><mo>−</mo><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>‖</mo></mrow><mn>2</mn></msub><mo>≤</mo><mrow><mo>(</mo><munderover><mo>∏</mo><mrow><mi>ℓ</mi><mo>=</mo><mn>1</mn></mrow><mi>L</mi></munderover><msub><mrow><mo>‖</mo><msub><mi>W</mi><mi>ℓ</mi></msub><mo>‖</mo></mrow><mn>2</mn></msub><mo>)</mo></mrow><msub><mrow><mo>‖</mo><mi>Δx</mi><mo>‖</mo></mrow><mn>2</mn></msub></math></div>
 
-这里每层矩阵的 2 范数是谱范数。常用的 L2 惩罚约束的是矩阵各元素的平方和，即 Frobenius 范数的平方。谱范数不超过 Frobenius 范数，因此 L2 可以间接限制这个上界。
+The matrix 2-norm here is the spectral norm. The usual L2 penalty sums squared matrix entries, giving the squared Frobenius norm. The spectral norm is bounded above by the Frobenius norm, so L2 can indirectly constrain this bound.
 
-这个界可能很宽。尤其在有 BatchNorm 的网络里，重新缩放某层权重，预测结果可能几乎不变。单看权重大小，无法判断模型泛化得好不好。
+The bound can be loose. In networks with BatchNorm, rescaling one layer’s weights may barely change the predictions. Weight size alone cannot tell us how well the model generalizes.
 
-## 四、从梯度下降看权重衰减
+## 4. Weight decay from gradient descent
 
-把上面的均方误差记作 D(w)。由于权重平方和的梯度为 2w，总损失的梯度为
+Write the mean squared error as D(w). The gradient of the sum of squared weights is 2w, so the total gradient is
 
 <div class="reg-eq"><math display="block"><mi>∇</mi><mi>J</mi><mo>(</mo><mi>w</mi><mo>)</mo><mo>=</mo><mi>∇</mi><mi>D</mi><mo>(</mo><mi>w</mi><mo>)</mo><mo>+</mo><mn>2</mn><mi>λ</mi><mi>w</mi></math></div>
 
-用学习率 η 做一步无动量的随机梯度下降（SGD），用 Dₜ 表示当前小批量的数据损失，整理后得到
+Take one step of stochastic gradient descent (SGD) without momentum at learning rate η. Write Dₜ for the data loss on the current mini-batch and rearrange.
 
 <div class="reg-eq"><math display="block"><msub><mi>w</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mo>(</mo><mn>1</mn><mo>−</mo><mn>2</mn><mi>η</mi><mi>λ</mi><mo>)</mo><msub><mi>w</mi><mi>t</mi></msub><mo>−</mo><mi>η</mi><mi>∇</mi><msub><mi>D</mi><mi>t</mi></msub><mo>(</mo><msub><mi>w</mi><mi>t</mi></msub><mo>)</mo></math></div>
 
-通常 1 − 2ηλ 略小于 1。假如某个权重连续多步收到的数据梯度都接近零，它就会逐步向零收缩。这就是**权重衰减（Weight Decay）**。有些教材把正则项系数写成 λ/2，此时衰减因子就变成更常见的 1 − ηλ。
+Usually 1 − 2ηλ is slightly below 1. A weight receiving almost no data gradient for several steps gradually shrinks toward zero. This is **weight decay**. Some texts use λ/2 as the penalty coefficient, yielding the familiar factor 1 − ηλ.
 
-普通 SGD 下，两种写法配好系数就等价。Adam 会对梯度做自适应缩放，直接把 L2 项加到损失里，惩罚梯度也会一起被缩放。AdamW 把权重衰减从梯度更新中分离出来，因此两者通常会产生不同的更新。
+For plain SGD, matching the coefficients makes the two formulations equivalent. Adam rescales gradients adaptively, so adding L2 to the loss also subjects the penalty gradient to that rescaling. AdamW applies weight decay separately, which generally leads to a different update.
 
-## 五、为什么训练误差上升，测试误差反而会下降？
+## 5. Why can test error fall as training error rises?
 
-回到传感器的例子。假设每次重新采集一组训练数据，再用相同方法拟合一条曲线。固定一个亮度 x，观察这些曲线在该点的预测。
+Return to the sensor. Collect many independent training sets and fit a curve to each using the same procedure. Fix brightness x and compare the predictions at that point.
 
-- **偏差（Bias）**衡量所有曲线的平均预测与真实平均读数相差多少。
-- **方差（Variance）**衡量换一组训练数据后，各条曲线的预测有多分散。
-- **不可约噪声**来自下一次独立测量本身的随机波动。
+- **Bias** measures how far the average prediction lies from the true mean reading.
+- **Variance** measures how much predictions change across training sets.
+- **Irreducible noise** comes from the randomness of the next independent measurement.
 
-在平方损失下，对训练集和独立的新测量取期望，固定 x 处的预测误差可以分解为
+Under squared loss, taking the expectation over training sets and independent measurements at a fixed x gives
 
-<div class="reg-eq"><math display="block"><mtext>期望预测误差</mtext><mo>=</mo><msup><mtext>偏差</mtext><mn>2</mn></msup><mo>+</mo><mtext>方差</mtext><mo>+</mo><msup><mi>σ</mi><mn>2</mn></msup></math></div>
+<div class="reg-eq"><math display="block"><mtext>Expected prediction error</mtext><mo>=</mo><msup><mtext>Bias</mtext><mn>2</mn></msup><mo>+</mo><mtext>Variance</mtext><mo>+</mo><msup><mi>σ</mi><mn>2</mn></msup></math></div>
 
-例如，正则化让偏差平方从 0.01 升到 0.04，同时让方差从 0.12 降到 0.03。噪声不变，期望误差就净减少了 0.06。**只要方差减少的量超过偏差平方增加的量，这笔交换就值得。**
+Suppose regularization increases squared bias from 0.01 to 0.04 and reduces variance from 0.12 to 0.03. With noise unchanged, expected error drops by 0.06. **The trade pays off when the reduction in variance exceeds the increase in squared bias.**
 
-| 正则化强度 | 偏差 | 方差 | 常见结果 |
+| Regularization | Bias | Variance | Typical outcome |
 | --- | --- | --- | --- |
-| 太弱 | 较低 | 较高 | 容易跟随采样噪声 |
-| 适中 | 略有增加 | 明显下降 | 新样本误差可能更低 |
-| 太强 | 较高 | 较低 | 主要趋势也被抹平 |
+| Too weak | Low | High | Follows sample noise |
+| Moderate | Slight increase | Substantial decrease | May lower error on fresh data |
+| Too strong | High | Low | Smooths away the main trend |
 
-实际训练时，可以选几组 λ，在相同的数据划分下比较验证误差。选好 λ 后，再用保留的测试集评估最终效果。
+In practice, compare several values of λ on the same validation split. Once you choose λ, evaluate the final model on a held-out test set.
 
-## 六、其他正则化方法又是怎么起作用的？
+## 6. How other regularizers work
 
-| 方法 | 做法 | 希望得到的效果 |
+| Method | Mechanism | Intended effect |
 | --- | --- | --- |
-| L1 | 惩罚权重绝对值之和 | 让部分权重变为零，得到稀疏解 |
-| L2 | 惩罚权重平方和 | 限制权重范数，控制对扰动的敏感性 |
-| Dropout | 训练时随机屏蔽部分激活 | 减少对特定神经元组合的依赖 |
-| 数据增强 | 对样本施加符合任务的变换 | 让预测对无关变化保持稳定 |
-| 早停 | 根据验证表现选择训练轮次 | 避免继续拟合训练集中的偶然细节 |
-| 标签平滑 | 给非目标类别分配少量概率 | 缓解模型对训练标签的过度自信 |
-| Mixup | 对输入和标签做相同比例的插值 | 鼓励预测在样本之间平滑过渡 |
+| L1 | Penalize absolute weights | Encourage sparse solutions with some weights exactly zero |
+| L2 | Penalize squared weights | Limit weight norms and sensitivity to perturbations |
+| Dropout | Randomly mask activations during training | Reduce reliance on particular groups of units |
+| Data augmentation | Apply task-appropriate transformations | Keep predictions stable under irrelevant changes |
+| Early stopping | Choose a checkpoint using validation performance | Stop before the model fits incidental details |
+| Label smoothing | Assign a little probability to other classes | Reduce overconfidence in training labels |
+| Mixup | Interpolate inputs and labels in the same proportion | Encourage smooth predictions between examples |
 
-## 七、这些方法有什么共同点？
+## 7. What do these methods have in common?
 
-想象一个有 1000 万个参数的网络，只拿到 1 万个训练样本。许多组参数都可能让训练误差接近零，但对训练样本之外的输入，它们给出的答案可能相差很大。**正则化让我们能在这些解之间表达偏好**，这种偏好叫作归纳偏置（Inductive Bias）。
+Imagine a network with 10 million parameters and only 10,000 training examples. Many parameter settings may give nearly zero training error yet make very different predictions elsewhere. **Regularization lets us express a preference among these solutions.** That preference is an inductive bias.
 
-以图像增强为例，水平翻转一张猫的照片，标签依然是“猫”。如果任务是识别左转和右转的路标，水平翻转却会改变答案。沿用原标签训练，反而会教给模型错误的规律。
+Flip a cat photo horizontally and the label is still “cat.” Flip a left-turn sign and it becomes a right-turn sign. Keeping the old label in the second case teaches the model the wrong rule.
 
-所以，选择正则化方法时，值得先问一句，到底哪些变化应该影响预测，哪些变化可以忽略？当施加的约束符合任务规律时，模型才更有机会把有限样本中学到的规律用到新数据上。
+Before choosing a regularizer, ask which changes should affect the prediction and which should leave it alone. Constraints that reflect the task give a model a better chance of applying what it learned from limited samples to new data.

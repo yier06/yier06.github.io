@@ -1,20 +1,20 @@
 <% const me = theme.profile; %>
 <main class="page-wrap home">
   <script>
-    if (location.hash === '#writing') location.replace('/notes/');
+    if (location.hash === '#writing') location.replace('/blog/');
     if (location.hash === '#about') location.replace('/about/');
   </script>
   <header class="intro">
     <div>
       <p class="eyebrow">Computer vision &amp; multimodal learning</p>
       <h1><%= me.name %></h1>
-      <p>关注多模态大模型与计算机视觉，探索从算法研究到工业检测的应用。</p>
-      <div class="actions"><a href="/projects/">全部项目 ↗</a><a href="/about/">个人简历 →</a></div>
+      <p>I work on multimodal models and computer vision, with a focus on industrial inspection.</p>
+      <div class="actions"><a href="/projects/">Projects ↗</a><a href="/about/">About me →</a></div>
     </div>
     <img src="<%= me.avatar %>" alt="<%= me.name %>">
   </header>
   <section id="research">
-    <div class="section-line"><h2>Selected Projects</h2><a href="/projects/">查看全部 <%= theme.projects.length %> 项 →</a></div>
+    <div class="section-line"><h2>Selected Projects</h2><a href="/projects/">View all <%= theme.projects.length %> projects →</a></div>
     <div class="cards">
       <% [0,3,4].forEach(i => {
         const project = theme.projects[i];
