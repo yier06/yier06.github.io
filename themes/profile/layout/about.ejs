@@ -10,12 +10,12 @@
     </div>
   </header>
   <% ['Education', 'Experience'].forEach(section => { %>
-    <section>
+    <section id="<%= section.toLowerCase() %>">
       <h2><%= section %></h2>
       <ul>
-        <% resume[section.toLowerCase()].forEach(([years, name, detail]) => { %>
+        <% resume[section.toLowerCase()].forEach(([years, title, detail]) => { %>
           <li><span><%= years %></span>
-            <div><strong><%= name %></strong><% if (detail) { %><em><%= detail %></em><% } %></div>
+            <div><strong><%= title %></strong><% if (detail) { %><em><%= detail %></em><% } %></div>
           </li>
         <% }); %>
       </ul>

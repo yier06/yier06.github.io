@@ -140,3 +140,5 @@ body:has(dialog[open]){overflow:hidden}
   .actions{gap:18px}
 }
 @media(max-width:400px){.site-nav a{font-size:15px}}
+.resume #experience strong{display:block;line-height:1.35}
+.resume #experience em{font-weight:600;color:var(--accent);margin-top:5px}
