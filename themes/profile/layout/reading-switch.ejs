@@ -1,0 +1,4 @@
+<nav class="reading-switch" aria-label="<%= zh ? '阅读语言' : 'Reading language' %>">
+  <a lang="en" hreflang="en" href="<%- url_for(enPath) %>"<%- !zh ? ' aria-current="page"' : '' %>>English</a>
+  <a lang="zh-CN" hreflang="zh-CN" href="<%- url_for(zhPath) %>"<%- zh ? ' aria-current="page"' : '' %>>中文</a>
+</nav>

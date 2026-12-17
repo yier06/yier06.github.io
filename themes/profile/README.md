@@ -15,3 +15,7 @@ GitHub Actions runs at 06:37 UTC on weekdays and supports manual runs. Push buil
 - Scheduled and manual builds run Qwen2.5 1.5B via Ollama in Docker on the runner. English summaries fall back to abstract excerpts when inference fails. The archive survives feed outages.
 - `scripts/digest.js` exports the archive. Hexo renders the papers at build time. The browser handles search, topic filtering, and pagination.
 - `tools/previews.py` uses Pillow to prepare thumbnails from arXiv figures. Missing images fall back to the topic and paper ID. For a custom thumbnail, add `source/images/digest/<arXiv-ID>.webp`.
+
+## Bilingual posts
+
+Keep English posts in `source/_posts`. Add the Chinese version at `source/zh/blog/<slug>/index.md` with `layout: post`, `reading_lang: zh-CN`, `translation_of: <slug>`, and `translated_tags` in the front matter. Use the original publication date. Link related Chinese articles to `/zh/blog/<slug>/`. Posts without a translation keep their English entry and omit the switch.

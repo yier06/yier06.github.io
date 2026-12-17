@@ -1,10 +1,21 @@
+<%
+  const zh = page.reading_lang === 'zh-CN';
+  const original = zh ? site.posts.findOne({slug:page.translation_of}) : page;
+  const translation = zh ? page : site.pages.findOne({translation_of:page.slug});
+  const labels = zh ? page.translated_tags : page.tags.map(tag => tag.name);
+%>
 <main class="page-wrap content-page post-page">
-  <a class="back-link" href="<%- url_for('/blog/') %>">← Back to blog</a>
+  <div class="reading-bar">
+    <a class="back-link" href="<%= zh ? '/zh/blog/' : '/blog/' %>">← <%= zh ? '返回博客' : 'Back to blog' %></a>
+    <% if (original && translation) { %>
+      <%- partial('reading-switch', {zh, enPath:original.path, zhPath:translation.path.replace(/index\.html$/, "")}) %>
+    <% } %>
+  </div>
   <article>
     <header class="post-header">
-      <p class="eyebrow"><time datetime="<%= date_xml(page.date) %>"><%= date(page.date, 'MMM D, YYYY') %></time></p>
+      <p class="eyebrow"><time datetime="<%= date_xml(page.date) %>"><%= date(page.date, zh ? 'YYYY年M月D日' : 'MMM D, YYYY') %></time></p>
       <h1><%= page.title %></h1>
-      <% if (page.tags && page.tags.length) { %><div class="tag-list"><% page.tags.forEach(function(tag) { %><span><%= tag.name %></span><% }); %></div><% } %>
+      <div class="tag-list"><% labels.forEach(label => { %><span><%= label %></span><% }); %></div>
     </header>
     <div class="prose"><%- page.content %></div>
   </article>

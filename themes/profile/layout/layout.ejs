@@ -1,11 +1,11 @@
 <%
   const displayName = (theme.profile && theme.profile.name) || config.author || config.title;
   const pageTitle = page.title ? page.title + ' · ' + displayName : (is_home() ? displayName : 'Archive · ' + displayName);
-  const active = is_home() ? '/' : (is_post() || is_archive() || is_tag() || is_category()) ? '/blog/' : '/' + page.path.replace(/index\.html$/, '');
+  const active = is_home() ? '/' : (page.reading_lang || is_post() || is_archive() || is_tag() || is_category()) ? '/blog/' : '/' + page.path.replace(/index\.html$/, '');
   const navItems = theme.nav || [];
 %>
 <!doctype html>
-<html lang="<%= config.language || 'en' %>">
+<html lang="<%= page.reading_lang || config.language || 'en' %>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,7 +19,7 @@
     <a class="brand" href="<%- url_for('/') %>"><%= displayName %></a>
     <nav class="site-nav" aria-label="Main navigation">
       <% navItems.forEach(function(item) { %>
-        <a<%- active === item.url ? ' aria-current="page"' : '' %> href="<%- url_for(item.url) %>"><%= item.label %></a>
+        <a<%- active === item.url ? ' aria-current="page"' : '' %> <%- item.url === '/blog/' ? 'data-blog-link' : '' %> href="<%- url_for(item.url === '/blog/' && page.reading_lang ? '/zh/blog/' : item.url) %>"><%= item.label %></a>
       <% }); %>
     </nav>
   </header>
@@ -44,5 +44,6 @@
   </dialog>
   <script defer src="<%- url_for('js/image-viewer.js') %>"></script>
   <% } %>
+  <script defer src="/js/reading-language.js"></script>
 </body>
 </html>

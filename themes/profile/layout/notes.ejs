@@ -1,15 +1,24 @@
-<main class="page-wrap collection">
+<% const zh = page.reading_lang === 'zh-CN'; %>
+<main class="page-wrap collection notes">
   <header class="collection-head">
-    <div><p class="eyebrow">Writing · <%= site.posts.length %> posts</p><h1>Blog</h1></div>
-    <p><%= page.description %></p>
+    <div>
+      <p class="eyebrow"><%= zh ? '共 ' + site.posts.length + ' 篇文章' : 'Writing · ' + site.posts.length + ' posts' %></p>
+      <h1>Blog</h1>
+      <p class="blog-intro"><%= page.description %></p>
+    </div>
+    <%- partial('reading-switch', {zh, enPath:'/blog/', zhPath:'/zh/blog/'}) %>
   </header>
-  <% site.posts.sort('date', -1).each(function(post) { %>
-    <a class="entry note" href="<%- url_for(post.path) %>">
+  <% site.posts.sort('date', -1).each(function(post) {
+    const translated = zh && site.pages.findOne({translation_of:post.slug});
+    const entry = translated || post;
+    const labels = translated ? translated.translated_tags : post.tags.map(tag => tag.name);
+  %>
+    <a class="entry note" lang="<%= translated ? 'zh-CN' : 'en' %>" href="<%- url_for(entry.path.replace(/index\.html$/, "")) %>">
       <time datetime="<%= date_xml(post.date) %>"><%= date(post.date, 'YYYY.MM.DD') %></time>
       <div>
-        <h2><%= post.title %> <span aria-hidden="true">↗</span></h2>
-        <% if (post.description) { %><p><%= post.description %></p><% } %>
-        <div class="subjects"><% post.tags.each(function(tag) { %><span><%= tag.name %></span><% }); %></div>
+        <h2><%= entry.title %> <span aria-hidden="true">↗</span></h2>
+        <% if (entry.description) { %><p><%= entry.description %></p><% } %>
+        <div class="subjects"><% labels.forEach(label => { %><span><%= label %></span><% }); %></div>
       </div>
     </a>
   <% }); %>
