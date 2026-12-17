@@ -15,7 +15,7 @@
               <% allProjectImages.forEach(function(image) { %>
                 <figure class="project-image">
                   <div class="project-image-frame">
-                    <a class="project-image-open" href="<%- url_for(image.url) %>" data-image-open aria-label="Open full-size image: <%= image.alt || image.caption || project.title %>"><img src="<%- url_for(image.url) %>" alt="<%= image.alt || image.caption || project.title %>" loading="lazy"></a>
+                    <a class="project-image-open" href="<%- url_for(image.url) %>" data-image-open aria-label="Open full-size image: <%= image.alt || image.caption || project.title %>"><img src="<%- url_for(preview_url(image.url)) %>" decoding="async" alt="<%= image.alt || image.caption || project.title %>" loading="lazy"></a>
                   </div>
                   <% if (image.caption) { %><figcaption><%= image.caption %></figcaption><% } %>
                 </figure>
@@ -32,18 +32,21 @@
                       <div class="project-gallery media-image-page<%= slide.images.length === 1 ? ' media-image-page-single' : '' %>">
                         <% slide.images.forEach(function(image) { %>
                           <figure class="project-image">
-                            <div class="project-image-frame"><a class="project-image-open" href="<%- url_for(image.url) %>" data-image-open aria-label="Open full-size image: <%= image.alt || image.caption || project.title %>"><img src="<%- url_for(image.url) %>" alt="<%= image.alt || image.caption || project.title %>" loading="lazy"></a></div>
+                            <div class="project-image-frame"><a class="project-image-open" href="<%- url_for(image.url) %>" data-image-open aria-label="Open full-size image: <%= image.alt || image.caption || project.title %>"><img src="<%- url_for(preview_url(image.url)) %>" decoding="async" alt="<%= image.alt || image.caption || project.title %>" loading="lazy"></a></div>
                             <% if (image.caption) { %><figcaption><%= image.caption %></figcaption><% } %>
                           </figure>
                         <% }); %>
                       </div>
                     <% } else if (slide.kind === 'video') { %>
                       <div class="media-video-frame">
-                        <video autoplay muted loop preload="auto" playsinline aria-label="<%= slide.label %>">
-                          <source src="<%- url_for(slide.url) %>" type="video/mp4">
+                        <video controls muted loop preload="none" playsinline <% if (slide.poster) { %>poster="<%- url_for(slide.poster) %>"<% } %> aria-label="<%= slide.label %>">
+                          <source src="<%- url_for(slide.preview || slide.url) %>" type="video/mp4">
                           Your browser does not support HTML video.
                         </video>
                       </div>
+                      <% if (slide.preview) { %>
+                        <a class="text-link" href="<%- url_for(slide.url) %>"><%= slide.original_label || 'Watch original ↗' %></a>
+                      <% } %>
                       <% if (slide.caption) { %><p class="media-caption"><%= slide.caption %></p><% } %>
                     <% } %>
                   </section>

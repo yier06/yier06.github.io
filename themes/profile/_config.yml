@@ -155,6 +155,9 @@ projects:
       - label: Actual Operation
         kind: video
         url: /images/projects/mesh-attachment/field-operation.mp4
+        preview: /images/projects/mesh-attachment/mobile.mp4
+        poster: /images/projects/mesh-attachment/poster.webp
+        original_label: Watch original · 4K / 60 fps (41 MB) ↗
         caption: Actual operation footage — the video shows the mesh-attachment system running in its working setup.
       - label: Mesh and Target Localization
         kind: images

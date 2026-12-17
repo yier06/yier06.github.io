@@ -1,7 +1,7 @@
 <% const {profile, resume} = theme; %>
 <main class="page-wrap collection resume">
   <header>
-    <img src="<%= profile.avatar %>" alt="<%= profile.name %>">
+    <img src="<%= preview_url(profile.avatar) %>" fetchpriority="high" decoding="async" alt="<%= profile.name %>">
     <div>
       <p class="eyebrow">About / CV</p>
       <h1><%= profile.name %></h1>

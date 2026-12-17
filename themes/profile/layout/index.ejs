@@ -11,7 +11,7 @@
       <p>I work on multimodal models and computer vision, with a focus on industrial inspection.</p>
       <div class="actions"><a href="/projects/">Projects ↗</a><a href="/about/">About me →</a></div>
     </div>
-    <img src="<%= me.avatar %>" alt="<%= me.name %>">
+    <img src="<%= preview_url(me.avatar) %>" fetchpriority="high" decoding="async" alt="<%= me.name %>">
   </header>
   <section id="research">
     <div class="section-line"><h2>Selected Projects</h2><a href="/projects/">View all <%= theme.projects.length %> projects →</a></div>
@@ -21,7 +21,7 @@
         const img = (project.images || project.media_slides[0].images)[0];
       %>
         <a class="feature" href="/projects/#project-<%= i+1 %>">
-          <div class="cover"><img src="<%= img.url %>" alt="<%= img.alt %>"></div>
+          <div class="cover"><img src="<%= preview_url(img.url) %>" loading="lazy" decoding="async" alt="<%= img.alt %>"></div>
           <p class="eyebrow"><%= project.type %></p>
           <h3><%= project.title %> ↗</h3>
         </a>
