@@ -7,14 +7,14 @@ profile:
   email: jianyuexie77@gmail.com
 
 nav:
-  - label: 首页
+  - label: Home
     url: /
-  - label: Projects
-    url: /#research
-  - label: 文章
-    url: /#writing
+  - label: 笔记
+    url: /notes/
+  - label: Digest
+    url: /digest/
   - label: 关于
-    url: /#about
+    url: /about/
 
 highlights: []
 
@@ -152,10 +152,5 @@ projects:
 social:
   - label: 邮箱
     url: 'mailto:jianyuexie77@gmail.com'
-
-writing:
-  heading: 最新文章
-  description: 记录正在学习、研究和实践的内容。
-  count: 5
 
 footer_note: 研究、项目与写作

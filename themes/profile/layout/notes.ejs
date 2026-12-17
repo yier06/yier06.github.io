@@ -1,0 +1,16 @@
+<main class="page-wrap collection">
+  <header class="collection-head">
+    <div><p class="eyebrow">Notebook · <%= site.posts.length %> entries</p><h1>学习笔记</h1></div>
+    <p><%= page.description %></p>
+  </header>
+  <% site.posts.sort('date', -1).each(function(post) { %>
+    <a class="entry note" href="<%- url_for(post.path) %>">
+      <time datetime="<%= date_xml(post.date) %>"><%= date(post.date, 'YYYY.MM.DD') %></time>
+      <div>
+        <h2><%= post.title %> <span aria-hidden="true">↗</span></h2>
+        <% if (post.description) { %><p><%= post.description %></p><% } %>
+        <div class="subjects"><% post.tags.each(function(tag) { %><span><%= tag.name %></span><% }); %></div>
+      </div>
+    </a>
+  <% }); %>
+</main>

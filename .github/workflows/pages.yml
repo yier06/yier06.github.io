@@ -1,6 +1,9 @@
 name: Deploy Hexo to GitHub Pages
 
 on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 6 * * 1-5'
   push:
     branches:
       - main
@@ -30,6 +33,12 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+      - run: python3 tools/digest.py
+      - name: Summarize new papers locally
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 12
+        run: python3 tools/summarize.py
       - run: pnpm exec hexo generate
 
       - uses: actions/upload-pages-artifact@v3

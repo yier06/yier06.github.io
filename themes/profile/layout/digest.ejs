@@ -1,0 +1,36 @@
+<% const papers = site.data.papers; %>
+<main class="page-wrap collection">
+  <header class="collection-head">
+    <div><p class="eyebrow">Daily papers · 最新公告 <%= papers[0].date %></p><h1>arXiv Digest</h1></div>
+    <p>按研究方向精选 arXiv 新预印本。中文速读由 AI 生成，研究结论请以原文为准。</p>
+  </header>
+  <div class="filters" hidden>
+    <div role="group" aria-label="研究方向">
+      <% ['全部', ...new Set(papers.map(p => p.topic))].forEach((topic, i) => { %>
+        <button type="button" aria-pressed="<%= i === 0 %>" data-topic="<%= i ? topic : '' %>"><%= topic %></button>
+      <% }); %>
+    </div>
+    <input type="search" placeholder="搜索标题、作者、关键词" aria-label="搜索标题、作者、关键词">
+  </div>
+  <p class="result-count" role="status">共 <%= papers.length %> 篇</p>
+  <% papers.forEach(function(paper) { %>
+    <article class="entry paper" data-topic="<%= paper.topic %>">
+      <div class="meta">
+        <time datetime="<%= paper.date %>"><%= paper.date.replace(/-/g, '.') %></time>
+        <div class="subjects"><span><%= paper.topic %></span></div>
+      </div>
+      <div>
+        <h2 lang="en"><a href="https://arxiv.org/abs/<%= paper.id %>"><%= paper.title %> ↗</a></h2>
+        <p class="authors"><%= paper.authors %></p>
+        <p lang="<%= paper.zh ? 'zh' : 'en' %>"><%= paper.zh || paper.highlight %></p>
+        <div class="paper-links">
+          <a href="https://arxiv.org/abs/<%= paper.id %>">arXiv · <%= paper.id %> ↗</a>
+          <a href="https://arxiv.org/pdf/<%= paper.id %>">PDF ↗</a>
+        </div>
+        <details><summary>英文摘要</summary><p lang="en"><%= paper.abstract %></p></details>
+      </div>
+    </article>
+  <% }); %>
+  <button class="more" type="button" hidden>查看更多 ↓</button>
+</main>
+<script defer src="/js/digest.js"></script>

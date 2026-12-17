@@ -1,51 +1,16 @@
-# Hexo 个人主页主题
+# Hexo 个人主页
 
-这是一个适用于 Hexo 8 的轻量主题，包含个人介绍、精选项目、近期动态、最新文章和文章详情页。设计参考了小峰博客的内容层级与清爽的学术个人主页风格，使用独立布局与样式，没有复制参考站的页面或内容。
-
-## 安装
-
-把本目录复制到博客项目的 `themes/profile`，例如：
-
-```powershell
-Copy-Item -Recurse .\hexo-profile-theme C:\Users\013766\my-blog\themes\profile
-```
-
-在 `C:\Users\013766\my-blog\_config.yml` 中，将：
-
-```yaml
-theme: landscape
-```
-
-改成：
-
-```yaml
-theme: profile
-```
-
-然后编辑主题配置 `C:\Users\013766\my-blog\themes\profile\_config.yml`，把姓名、介绍、项目、链接替换成自己的内容。配置中的示例项目是占位文字。
+首页只展示项目。修改 `themes/profile/_config.yml` 的 `projects` 更新项目，修改 `profile` 更新关于页。独立页面入口位于 `source/{notes,digest,about}/index.md`。笔记页按日期倒序列出 `source/_posts` 下的全部文章。
 
 ## 本地预览
 
-在 PowerShell 中运行：
+在仓库根目录运行 `pnpm install --frozen-lockfile`，然后运行 `pnpm exec hexo server`。打开 http://localhost:4000/ 。使用 `pnpm exec hexo new post "文章标题"` 新建笔记，建议填写 description 和 tags。
 
-```powershell
-cd C:\Users\013766\my-blog
-pnpm.cmd exec hexo clean
-pnpm.cmd exec hexo server
-```
+## 论文速读
 
-打开 `http://localhost:4000`。首页的「最新文章」会自动读取 `source/_posts` 中的文章。新文章仍可用：
+GitHub Actions 在工作日 UTC 06:37 定时构建，也可以在 Actions 手动触发。普通推送会同步论文，但跳过模型推理。
 
-```powershell
-pnpm.cmd exec hexo new post "文章标题"
-```
-
-## 可选头像
-
-把头像放到博客项目的 `source/images/avatar.jpg`，然后在主题配置中设置：
-
-```yaml
-profile:
-  avatar: /images/avatar.jpg
-```
-
+- `tools/digest.py` 从 arXiv 的 cs.CV、cs.CL 和 cs.RO 联合订阅中选取新投稿。修改 TOPICS 可以调整标题匹配规则。每个方向每次最多选两篇，按 arXiv ID 去重，保留最近 160 篇。日期为 arXiv 公告日。
+- `source/_data/papers.json` 提供初始数据。部署时从上一版网站的 `/digest.json` 合并历史，更新只写入 Pages 构建产物，不会每天提交到 main。可用 `python tools/digest.py feed.xml` 离线测试本地 RSS。
+- 定时和手动构建通过 Docker 在运行器内启动 Ollama，用 Qwen2.5 1.5B 根据公开摘要生成中文速读。无需 API 密钥。模型不可用时展示英文摘句，后续运行会重试。RSS 不可用时保留已有论文。
+- `scripts/digest.js` 导出历史数据。Hexo 在构建阶段渲染论文，浏览器只做筛选、搜索和分批显示。
