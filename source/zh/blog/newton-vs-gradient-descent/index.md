@@ -2,92 +2,128 @@
 layout: post
 reading_lang: zh-CN
 translation_of: newton-vs-gradient-descent
-title: "牛顿法和梯度下降法，谁能一步走到最低点？"
+title: "梯度下降法与牛顿法：从一元函数到多维优化"
 date: 2026-12-18 08:27:00
-description: 牛顿法为什么能一步最小化二次函数，却在四次函数上只呈线性收敛？从曲率和鞍点出发，比较神经网络训练与相机位姿优化中的选择。
+description: 从一条抛物线手算梯度下降法和牛顿法，再用二维动画看懂梯度、海森矩阵和学习率如何影响路径，最后比较两种方法的成本与局限。
 translated_tags:
   - 优化算法
   - 机器学习
 ---
 
-从 <math display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>9</mn></mrow></math> 出发，最小化 <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>x</mi><mn>4</mn></msup></mrow></math>。牛顿法第一步走到 <math display="inline"><mrow><mn>6</mn></mrow></math>，第二步走到 <math display="inline"><mrow><mn>4</mn></mrow></math>。如果把目标函数换成 <math display="inline"><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow></math>，从同一个位置出发，牛顿法一步就到了 <math display="inline"><mrow><mn>0</mn></mrow></math>。
+给定一个函数，怎样找到让函数值尽可能小的输入？梯度下降法看当前位置的坡度，沿下坡方向走一步。牛顿法还会估计坡度变化得有多快，据此推算坡度在哪里变成零。
 
-两个函数的最低点相同，为什么路径差这么多？关键在于**牛顿法每一步求解的是局部二次模型。模型的驻点离原函数的最低点有多远，取决于这个模型在整段移动范围内有多准。**
+先在一条抛物线上手算两种方法的第一步。到了二维，我们再看同样的计算为什么会画出两条截然不同的路径。
 
 <!-- more -->
 
-## 1. 两种方法分别在解什么问题？
+## 1. 一元函数上，下一步往哪走、走多远？
 
-设当前位置为 <math display="inline"><mrow><mi>x</mi></mrow></math>，准备移动的向量为 <math display="inline"><mrow><mi>p</mi></mrow></math>，梯度为 <math display="inline"><mrow><mi>g</mi><mo>&#x0003D;</mo><mo>&#x02207;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math>，海森矩阵为 <math display="inline"><mrow><mi>H</mi><mo>&#x0003D;</mo><msup><mo>&#x02207;</mo><mn>2</mn></msup><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math>。更新后的位置是 <math display="inline"><mrow><mi>x</mi><mo>&#x0002B;</mo><mi>p</mi></mrow></math>。
+假设我们只能在当前位置查询函数值和导数。拿 <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mn>3</mn><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></math> 做练习，从 <math display="inline"><mrow><msub><mi>x</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>7</mn></mrow></math> 出发。我们知道最低点在 <math display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>3</mn></mrow></math>，正好可以用它检验每一步。
 
-### 梯度下降给移动距离加上代价
+### 梯度下降法：沿着斜率指示的下坡方向走
 
-一阶泰勒展开给出 <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002B;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02248;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi></mrow></math>。沿着负梯度走，线性模型会一直下降。单靠这个模型，找不到有限的最佳步长。
+一元函数的梯度就是导数。导数为正，向左走一小步会降低函数值；导数为负，就向右走。把导数取反，再乘一个正数 <math display="inline"><mrow><mi>&#x003B1;</mi></mrow></math>，就得到这一步的位移。这个系数叫学习率。
 
-给移动距离加一个二次惩罚，就能得到普通梯度下降的一种推导。
+<div class="reg-eq"><math display="block"><mrow><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x02212;</mo><mi>&#x003B1;</mi><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002E;</mo></mrow></math></div>
 
-<div class="reg-eq"><math display="block"><mrow><msub><mo>min</mo><mi>p</mi></msub><mspace width="1em" /><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi><mo>&#x0002B;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn><mi>&#x003B1;</mi></mrow></mfrac><mo fence="false" stretchy="false">&#x02016;</mo><mi>p</mi><msubsup><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn><mn>2</mn></msubsup><mo>&#x0002C;</mo><mspace width="2em" /><mi>&#x003B1;</mi><mo>&#x0003E;</mo><mn>0</mn></mrow></math></div>
+这里 <math display="inline"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>2</mn><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mn>3</mn><mo stretchy="false">&#x00029;</mo></mrow></math>，所以起点的斜率是 <math display="inline"><mrow><mn>8</mn></mrow></math>。取 <math display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>0.25</mn></mrow></math>，第一步从 <math display="inline"><mrow><mn>7</mn></mrow></math> 走到 <math display="inline"><mrow><mn>7</mn><mo>&#x02212;</mo><mn>0.25</mn><mo>&#x000D7;</mo><mn>8</mn><mo>&#x0003D;</mo><mn>5</mn></mrow></math>。再算一次，斜率变成 <math display="inline"><mrow><mn>4</mn></mrow></math>，于是走到 <math display="inline"><mrow><mn>4</mn></mrow></math>。**学习率没变，实际走的距离却从 2 缩短到 1。**
 
-对 <math display="inline"><mrow><mi>p</mi></mrow></math> 求导并令其为零，得到
+### 牛顿法：预测斜率在哪里变成零
 
-<div class="reg-eq"><math display="block"><mrow><mi>g</mi><mo>&#x0002B;</mo><mfrac><mrow><mi>p</mi></mrow><mrow><mi>&#x003B1;</mi></mrow></mfrac><mo>&#x0003D;</mo><mn>0</mn><mspace width="1em" /><mi>&#x027F9;</mi><mspace width="1em" /><msub><mi>p</mi><mrow><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">D</mi></mrow></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>&#x003B1;</mi><mi>g</mi><mo>&#x0002E;</mo></mrow></math></div>
+牛顿法原本用来求方程的根。在这里，我们要解的是 <math display="inline"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math>，因为光滑函数在区间内部的极小点处斜率为零。把导数在当前位置附近近似成一条直线，向前移动 <math display="inline"><mrow><mi>p</mi></mrow></math> 后，预测的斜率为
 
-学习率 <math display="inline"><mrow><mi>&#x003B1;</mi></mrow></math> 越小，模型对大步移动的惩罚越强。所有方向共用同一个缩放系数，实际步长为 <math display="inline"><mrow><mi>&#x003B1;</mi><mo fence="false" stretchy="false">&#x02016;</mo><mi>g</mi><msub><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn></msub></mrow></math>。
+<div class="reg-eq"><math display="block"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002B;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02248;</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo><mi>p</mi><mo>&#x0002E;</mo></mrow></math></div>
 
-### 牛顿法从函数本身估计曲率
+令右边等于零。当二阶导数非零时，解出位移并加回当前位置，就得到完整牛顿步。
 
-保留二阶泰勒项，得到局部模型
+<div class="reg-eq"><math display="block"><mrow><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mfrac><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo></mrow><mrow><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002B;</mo><mi>p</mi><mo>&#x0002E;</mo></mrow></math></div>
+
+这条抛物线的二阶导数恒为 <math display="inline"><mrow><mn>2</mn></mrow></math>。也就是说，每向左走 1，斜率就减少 2。要让斜率从 8 降到 0，向左走 4 即可。牛顿法算出的新位置正是 <math display="inline"><mrow><mn>7</mn><mo>&#x02212;</mo><mn>8</mn><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0003D;</mo><mn>3</mn></mrow></math>。
+
+**梯度下降也能一步到达吗？** 能。把学习率换成 <math display="inline"><mrow><mn>0.5</mn></mrow></math>，刚好等于这里二阶导数的倒数。接下来的问题是，如果两个方向的弯曲程度不同，同一个学习率还能同时选对吗？
+
+## 2. 从一个数到一个向量
+
+现在用 <math display="inline"><mrow><mi>x</mi></mrow></math> 表示一组参数，用 <math display="inline"><mrow><mi>p</mi></mrow></math> 表示每个参数要改变多少。把各个方向的一阶偏导数排成向量，就得到梯度 <math display="inline"><mrow><mi>g</mi></mrow></math>。把二阶偏导数排成矩阵，就得到海森矩阵（Hessian）<math display="inline"><mrow><mi>H</mi></mrow></math>。
+
+<div class="reg-eq"><math display="block"><mrow><msub><mi>g</mi><mi>i</mi></msub><mo>&#x0003D;</mo><mfrac><mrow><mo>&#x02202;</mo><mi>f</mi></mrow><mrow><mo>&#x02202;</mo><msub><mi>x</mi><mi>i</mi></msub></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>H</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>&#x0003D;</mo><mfrac><mrow><msup><mo>&#x02202;</mo><mn>2</mn></msup><mi>f</mi></mrow><mrow><mo>&#x02202;</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&#x02202;</mo><msub><mi>x</mi><mi>j</mi></msub></mrow></mfrac><mo>&#x0002E;</mo></mrow></math></div>
+
+例如，<math display="inline"><mrow><msub><mi>H</mi><mrow><mn>11</mn></mrow></msub></mrow></math> 描述第一个参数变化时自身斜率怎么变，<math display="inline"><mrow><msub><mi>H</mi><mrow><mn>12</mn></mrow></msub></mrow></math> 描述第二个参数变化时第一个方向的斜率怎么变。后者让牛顿法能考虑参数之间的相互影响。
+
+### 梯度下降：用向量替换导数
+
+在欧氏距离下，给定一个很小的移动距离，负梯度方向能让一阶近似下降得最多。所有分量共用一个学习率。
+
+<div class="reg-eq"><math display="block"><mrow><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>&#x003B1;</mi><mi>g</mi><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x02212;</mo><mi>&#x003B1;</mi><mi>g</mi><mo>&#x0002E;</mo></mrow></math></div>
+
+### 牛顿法：把除法换成解线性方程组
+
+一元时我们预测下一点的斜率，多维时就预测下一点的整个梯度。令预测值为零，得到
+
+<div class="reg-eq"><math display="block"><mrow><mo>&#x02207;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002B;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02248;</mo><mi>g</mi><mo>&#x0002B;</mo><mi>H</mi><mi>p</mi><mo>&#x0002C;</mo><mspace width="2em" /><mi>H</mi><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002B;</mo><mi>p</mi><mo>&#x0002E;</mo></mrow></math></div>
+
+实际计算通常直接解方程组。要理解这个解意味着什么，可以把函数在当前位置附近近似成一个二次函数。
 
 <div class="reg-eq"><math display="block"><mrow><mi>q</mi><mo stretchy="false">&#x00028;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi><mo>&#x0002B;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><msup><mi>p</mi><mo>&#x022A4;</mo></msup><mi>H</mi><mi>p</mi><mo>&#x0002E;</mo></mrow></math></div>
 
-令 <math display="inline"><mrow><msub><mo>&#x02207;</mo><mi>p</mi></msub><mi>q</mi><mo>&#x0003D;</mo><mn>0</mn></mrow></math>，得到牛顿方程
+当 <math display="inline"><mrow><mi>H</mi></mrow></math> 正定时，这个模型沿每个方向都向上弯，牛顿方程的解就是模型的最低点。如果原函数本身就是严格凸二次函数，模型处处准确，完整牛顿步便能从任意起点直接到达最低点。
 
-<div class="reg-eq"><math display="block"><mrow><mi>H</mi><msub><mi>p</mi><mrow><mi>&#x0004E;</mi></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><mo>&#x0002E;</mo></mrow></math></div>
+## 3. 看动画，为什么一条路径来回振荡，另一条直达原点？
 
-当 <math display="inline"><mrow><mi>H</mi></mrow></math> 正定时，方程的解是模型唯一的最低点。若 <math display="inline"><mrow><mi>H</mi></mrow></math> 可逆但不定，解对应模型的鞍点。工程实现通常直接求解线性方程组，无需显式计算逆矩阵。
+把两种方法放在同一张等高线图上。每个椭圆上的点有相同的函数值。起点是 <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>4</mn><mo>&#x0002C;</mo><mn>1.4</mn><mo stretchy="false">&#x00029;</mo></mrow></math>，目标函数为
 
-把两种模型并排看，差别就在二次项。梯度下降使用 <math display="inline"><mrow><mi>I</mi><mo>&#x0002F;</mo><mi>&#x003B1;</mi></mrow></math>，牛顿法使用 <math display="inline"><mrow><mi>H</mi></mrow></math>。在多维问题中，后者既能调节步长，也能改变方向。
+<div class="reg-eq"><math display="block"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0.5</mn><msup><mi>x</mi><mn>2</mn></msup><mo>&#x0002B;</mo><mn>4</mn><msup><mi>y</mi><mn>2</mn></msup><mo>&#x0002E;</mo></mrow></math></div>
 
-## 2. 一步到位需要什么条件？
+<img src="/images/newton-vs-gradient-descent/descent.gif" alt="青色梯度下降轨迹反复穿过横轴，橙色牛顿步从起点直达原点" width="1120" height="630" style="width:100%;height:auto" loading="lazy">
 
-对于严格凸二次函数
+**青色看纵坐标，橙色看终点。** 青色轨迹每一步都穿过横轴，振幅逐渐缩小。橙色箭头一步指向原点。[打开高清视频，可暂停逐步查看](/images/newton-vs-gradient-descent/descent.mp4)
 
-<div class="reg-eq"><math display="block"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><msup><mi>x</mi><mo>&#x022A4;</mo></msup><mi>A</mi><mi>x</mi><mo>&#x02212;</mo><msup><mi>b</mi><mo>&#x022A4;</mo></msup><mi>x</mi><mo>&#x0002C;</mo><mspace width="2em" /><mi>A</mi><mo>&#x0003D;</mo><msup><mi>A</mi><mo>&#x022A4;</mo></msup><mo>&#x0227B;</mo><mn>0</mn><mo>&#x0002C;</mo></mrow></math></div>
+### 青色轨迹为什么会越过横轴？
 
-梯度为 <math display="inline"><mrow><mi>A</mi><mi>x</mi><mo>&#x02212;</mo><mi>b</mi></mrow></math>，海森矩阵始终等于 <math display="inline"><mrow><mi>A</mi></mrow></math>。代入牛顿方程可得
+两个方向的偏导数分别是 <math display="inline"><mrow><mi>x</mi></mrow></math> 和 <math display="inline"><mrow><mn>8</mn><mi>y</mi></mrow></math>。起点的梯度是 <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>4</mn><mo>&#x0002C;</mo><mn>11.2</mn><mo stretchy="false">&#x00029;</mo></mrow></math>。用动画中的学习率 <math display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>0.225</mn></mrow></math>，第一步向右移动 <math display="inline"><mrow><mn>0.9</mn></mrow></math>，向下移动 <math display="inline"><mrow><mn>2.52</mn></mrow></math>，从而落在 <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>3.1</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>1.12</mn><mo stretchy="false">&#x00029;</mo></mrow></math>。
 
-<div class="reg-eq"><math display="block"><mrow><mi>A</mi><mi>p</mi><mo>&#x0003D;</mo><mi>b</mi><mo>&#x02212;</mo><mi>A</mi><mi>x</mi><mspace width="1em" /><mi>&#x027F9;</mi><mspace width="1em" /><mi>A</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002B;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>b</mi><mo>&#x0002E;</mo></mrow></math></div>
+<div class="reg-eq"><math display="block"><mrow><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mn>0.775</mn><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>y</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>0.8</mn><msub><mi>y</mi><mi>k</mi></msub><mo>&#x0002E;</mo></mrow></math></div>
 
-这恰好是原问题的最优性条件。因此从任意起点出发，精确求解后走一个完整牛顿步就能到达最优解。
+横坐标每次保留原来的 77.5%，纵坐标每次变号，绝对值缩小到原来的 80%。所以，**位置在两侧振荡，函数值却在每一步都下降**。
 
-再看开头的 <math display="inline"><mrow><msup><mi>x</mi><mn>4</mn></msup></mrow></math>。当 <math display="inline"><mrow><mi>x</mi><mo>&#x02260;</mo><mn>0</mn></mrow></math> 时，
+| 迭代次数 | 梯度下降的 x | 梯度下降的 y | 梯度下降的函数值 | 牛顿法的函数值 |
+|---:|---:|---:|---:|---:|
+| 0 | −4 | 1.4 | 15.84 | 15.84 |
+| 1 | −3.1 | −1.12 | 9.8226 | 0 |
+| 2 | −2.4025 | 0.896 | 6.0973 | 0 |
+| 24 | −0.00882 | 0.00661 | 0.000214 | 0 |
+
+### 橙色箭头为什么刚好指向原点？
+
+若用梯度下降一步消去横坐标，需要 <math display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math>。要一步消去纵坐标，却需要 <math display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>1</mn><mo>&#x0002F;</mo><mn>8</mn></mrow></math>。一个学习率无法同时满足这两个要求。
+
+这里海森矩阵的对角元素是 1 和 8，非对角元素为零，所以牛顿方程可以分开解。
+
+<div class="reg-eq"><math display="block"><mrow><msub><mi>p</mi><mi>x</mi></msub><mo>&#x0003D;</mo><mn>4</mn><mo>&#x0002C;</mo><mspace width="2em" /><mn>8</mn><msub><mi>p</mi><mi>y</mi></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>11.2</mn><mspace width="1em" /><mi>&#x027F9;</mi><mspace width="1em" /><msub><mi>p</mi><mi>y</mi></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>1.4</mn><mo>&#x0002E;</mo></mrow></math></div>
+
+从起点向右走 4、向下走 1.4，恰好到达原点。这里曲率修正同时改变了步幅和方向。
+
+## 4. 两种方法各有什么优缺点？
+
+### 梯度下降每步便宜，学习率却受最陡方向限制
+
+只要能计算梯度，就能更新参数。处理大数据集时，还可以用一小批样本估计梯度。困难在于选择学习率。回到动画，纵坐标每一步都乘以 <math display="inline"><mrow><mn>1</mn><mo>&#x02212;</mo><mn>8</mn><mi>&#x003B1;</mi></mrow></math>。要让它趋近于零，这个乘数的绝对值必须小于 1。
+
+<div class="reg-eq"><math display="block"><mrow><mo stretchy="false">&#x0007C;</mo><mn>1</mn><mo>&#x02212;</mo><mn>8</mn><mi>&#x003B1;</mi><mo stretchy="false">&#x0007C;</mo><mo>&#x0003C;</mo><mn>1</mn><mspace width="1em" /><mi>&#x027F9;</mi><mspace width="1em" /><mn>0</mn><mo>&#x0003C;</mo><mi>&#x003B1;</mi><mo>&#x0003C;</mo><mn>0.25</mn><mo>&#x0002E;</mo></mrow></math></div>
+
+如果把学习率从 0.225 调到 0.25，纵坐标就会在 1.4 和 −1.4 之间来回跳，始终不靠近横轴。若把学习率降得很小，横坐标又会移动得很慢。两个方向的曲率相差越大，这个矛盾越明显。
+
+### 牛顿法善于处理曲率差异，但局部模型可能失准
+
+把抛物线换成 <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>x</mi><mn>4</mn></msup></mrow></math>。最低点仍然很好找，可从 <math display="inline"><mrow><msub><mi>x</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>9</mn></mrow></math> 出发，牛顿法依次走到 6、4。把导数代入更新公式就能看出原因。对非零的 <math display="inline"><mrow><msub><mi>x</mi><mi>k</mi></msub></mrow></math>，有
 
 <div class="reg-eq"><math display="block"><mrow><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x02212;</mo><mfrac><mrow><mn>4</mn><msubsup><mi>x</mi><mi>k</mi><mn>3</mn></msubsup></mrow><mrow><mn>12</mn><msubsup><mi>x</mi><mi>k</mi><mn>2</mn></msubsup></mrow></mfrac><mo>&#x0003D;</mo><mfrac><mrow><mn>2</mn></mrow><mrow><mn>3</mn></mrow></mfrac><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002E;</mo></mrow></math></div>
 
 从 <math display="inline"><mrow><mn>9</mn></mrow></math> 到 <math display="inline"><mrow><mn>6</mn></mrow></math> 的过程中，曲率从 <math display="inline"><mrow><mn>972</mn></mrow></math> 降到了 <math display="inline"><mrow><mn>432</mn></mrow></math>。用起点的曲率预测整段路，模型很快就失准了。每次更新后，离最优点的距离都缩小到原来的 <math display="inline"><mrow><mn>2</mn><mo>&#x0002F;</mo><mn>3</mn></mrow></math>，这里是线性收敛。常见的牛顿法局部二次收敛结论要求解附近的海森矩阵满足一定光滑性，且在解处可逆，而这里 <math display="inline"><mrow><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math>。
 
-## 3. 曲率信息什么时候最有价值？
+### 牛顿法还可能走向鞍点
 
-考虑一个狭长的二次函数 <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>100</mn><msup><mi>x</mi><mn>2</mn></msup><mo>&#x0002B;</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></math>。从 <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002C;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math> 出发，梯度是 <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>200</mn><mo>&#x0002C;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math>，但到原点的位移是 <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>1</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math>。**最陡下降方向和指向最低点的方向相差很大。**
-
-梯度下降的更新为
-
-<div class="reg-eq"><math display="block"><mrow><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mn>200</mn><mi>&#x003B1;</mi><mo stretchy="false">&#x00029;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>y</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mn>2</mn><mi>&#x003B1;</mi><mo stretchy="false">&#x00029;</mo><msub><mi>y</mi><mi>k</mi></msub><mo>&#x0002E;</mo></mrow></math></div>
-
-为了让 <math display="inline"><mrow><mi>x</mi></mrow></math> 方向收敛，固定学习率必须满足 <math display="inline"><mrow><mn>0</mn><mo>&#x0003C;</mo><mi>&#x003B1;</mi><mo>&#x0003C;</mo><mn>0.01</mn></mrow></math>。这样的学习率让 <math display="inline"><mrow><mi>y</mi></mrow></math> 方向每步消除的误差不到 2%。取 <math display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>0.009</mn></mrow></math>，对比两条路径。
-
-| 迭代次数 | 梯度下降的 x | 梯度下降的 y | 完整牛顿步后的位置 |
-|---:|---:|---:|---|
-| 0 | 1.0000 | 1.0000 | (1, 1) |
-| 1 | -0.8000 | 0.9820 | (0, 0) |
-| 2 | 0.6400 | 0.9643 | (0, 0) |
-| 10 | 0.1074 | 0.8339 | (0, 0) |
-
-牛顿法用两个方向的曲率 <math display="inline"><mrow><mn>200</mn></mrow></math> 和 <math display="inline"><mrow><mn>2</mn></mrow></math> 分别缩放梯度，第一步得到 <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>200</mn><mo>&#x0002F;</mo><mn>200</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>2</mn><mo>&#x0002F;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>1</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math>。这解释了为什么不同方向曲率差异越大，使用曲率信息就越有吸引力。
-
-## 4. 哪一种更容易陷入局部最优？
-
-单凭算法名称无法判断。两者都只利用局部信息，都可能停在局部极小值。标准牛顿法还有一个额外风险，它可能从附近主动走向鞍点。
+斜率为零只是寻找极小点的线索。两种方法都有可能停在局部极小点。更值得警惕的是，牛顿法求解的方程在鞍点也成立。
 
 以 <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></math> 为例。沿 <math display="inline"><mrow><mi>x</mi></mrow></math> 方向，原点是最低点。沿 <math display="inline"><mrow><mi>y</mi></mrow></math> 方向，原点却是最高点。
 
@@ -104,7 +140,29 @@ translated_tags:
 
 实践中可先检查 <math display="inline"><mrow><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi></mrow></math>。若它小于零，足够小的正步长就能使函数下降。若它大于零，单纯缩短步长仍会在局部上升。此时可改用负梯度，或选取合适的 <math display="inline"><mrow><mi>&#x003BB;</mi></mrow></math> 使 <math display="inline"><mrow><mi>H</mi><mo>&#x0002B;</mo><mi>&#x003BB;</mi><mi>I</mi></mrow></math> 正定，再求解修正后的方程。
 
-## 5. 给牛顿法加随机性和动量会怎样？
+## 5. 实际项目中怎么选？
+
+| 比较项 | 普通梯度下降 | 标准牛顿法 |
+|---|---|---|
+| 每步需要的信息 | 梯度 | 梯度和曲率 |
+| 主要优势 | 更新便宜，容易使用小批量数据 | 能处理参数耦合，接近非退化极小值时收敛快 |
+| 主要代价 | 学习率受最陡方向限制 | 需要求解线性系统，还要处理负曲率和病态矩阵 |
+| 典型局部收敛速度 | 光滑强凸且步长合适时为线性 | 海森矩阵局部 Lipschitz、解处正定且初值足够近时可达二次 |
+| 额外存储 | 梯度占 <math display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo></mrow></math> | 显式稠密海森矩阵占 <math display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>n</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math> |
+
+对于 <math display="inline"><mrow><mi>n</mi></mrow></math> 个参数，拿到梯度后，普通梯度下降只需做一次向量更新。若用直接法分解一般的稠密正定海森矩阵，计算量通常为 <math display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>n</mi><mn>3</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math>。稀疏结构或只计算海森矩阵与向量的乘积，可以大幅改变这笔开销。比较优化器时，除了迭代次数，还要看达到同一误差需要多少时间和内存。
+
+**训练神经网络时，先考虑一次更新要花多少资源。** 以 17 亿参数为例，FP32 梯度约占 6.8 GB，显式稠密海森矩阵约占 11.56 EB。大规模训练常用 SGD 或 AdamW。Adam 的二阶矩来自梯度逐元素平方的滑动平均，与目标函数的二阶导数含义不同。
+
+**优化相机位姿时，先看残差结构。** 在固定三维点、只优化相机位姿的 PnP 精化中，通常只有 6 个局部自由度。把各点的像素重投影残差堆成向量 <math display="inline"><mrow><mi>r</mi></mrow></math>，令 <math display="inline"><mrow><mi>J</mi></mrow></math> 为残差对位姿增量的雅可比矩阵。将残差线性化后，求解
+
+<div class="reg-eq"><math display="block"><mrow><msub><mo>min</mo><mi>p</mi></msub><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><mo fence="false" stretchy="false">&#x02016;</mo><mi>r</mi><mo>&#x0002B;</mo><mi>J</mi><mi>p</mi><msup><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn></msup><mspace width="1em" /><mi>&#x027F9;</mi><mspace width="1em" /><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>r</mi><mo>&#x0002E;</mo></mrow></math></div>
+
+这就是高斯牛顿法。每个观测点贡献两行雅可比，最终要解的系统只有 <math display="inline"><mrow><mn>6</mn><mo>&#x000D7;</mo><mn>6</mn></mrow></math>。若部分位姿方向约束较弱，可以用 LM 的一种常见形式 <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi><mo>&#x0002B;</mo><mi>&#x003BB;</mi><mi>I</mi><mo stretchy="false">&#x00029;</mo><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>r</mi></mrow></math>，根据实际误差下降情况调整阻尼。阻尼能稳定更新，但无法补充观测中缺失的几何信息。
+
+选择优化器时，我会先看两个问题。**一次更新能否负担曲率计算？当前的局部模型能否准确预测误差下降？** 前者决定值得用多少二阶信息，后者决定这一步可以走多远。
+
+## 延伸阅读：随机采样和动量能帮牛顿法吗？
 
 ### 随机采样能节省计算，也会引入误差
 
@@ -125,23 +183,3 @@ translated_tags:
 取 <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></math>，从 <math display="inline"><mrow><msub><mi>x</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>10</mn></mrow></math>、<math display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>0</mn></mrow></math> 开始，令 <math display="inline"><mrow><mi>&#x003B2;</mi><mo>&#x0003D;</mo><mn>0.9</mn></mrow></math>。第一步 <math display="inline"><mrow><msub><mi>p</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>10</mn></mrow></math>，恰好落在原点。如果没有触发停止条件，下一步虽然 <math display="inline"><mrow><msub><mi>p</mi><mn>1</mn></msub><mo>&#x0003D;</mo><mn>0</mn></mrow></math>，历史速度仍会把参数带到 <math display="inline"><mrow><mo>&#x02212;</mo><mn>9</mn></mrow></math>。
 
 动量可以让参数穿过浅谷，也会造成过冲。随机性和动量都不能保证找到全局最优解。
-
-## 6. 工程上怎么选？
-
-| 比较项 | 普通梯度下降 | 标准牛顿法 |
-|---|---|---|
-| 每步需要的信息 | 梯度 | 梯度和曲率 |
-| 主要优势 | 更新便宜，容易使用小批量数据 | 能处理参数耦合，接近非退化极小值时收敛快 |
-| 主要代价 | 学习率受最陡方向限制 | 需要求解线性系统，还要处理负曲率和病态矩阵 |
-| 典型局部收敛速度 | 光滑强凸且步长合适时为线性 | 海森矩阵局部 Lipschitz、解处正定且初值足够近时可达二次 |
-| 额外存储 | 梯度占 <math display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo></mrow></math> | 显式稠密海森矩阵占 <math display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>n</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math> |
-
-**训练神经网络时，先考虑一次更新要花多少资源。** 以 17 亿参数为例，FP32 梯度约占 6.8 GB，显式稠密海森矩阵约占 11.56 EB。大规模训练常用 SGD 或 AdamW。Adam 的二阶矩来自梯度逐元素平方的滑动平均，与目标函数的二阶导数含义不同。
-
-**优化相机位姿时，先看残差结构。** 在固定三维点、只优化相机位姿的 PnP 精化中，通常只有 6 个局部自由度。把各点的像素重投影残差堆成向量 <math display="inline"><mrow><mi>r</mi></mrow></math>，令 <math display="inline"><mrow><mi>J</mi></mrow></math> 为残差对位姿增量的雅可比矩阵。将残差线性化后，求解
-
-<div class="reg-eq"><math display="block"><mrow><msub><mo>min</mo><mi>p</mi></msub><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><mo fence="false" stretchy="false">&#x02016;</mo><mi>r</mi><mo>&#x0002B;</mo><mi>J</mi><mi>p</mi><msup><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn></msup><mspace width="1em" /><mi>&#x027F9;</mi><mspace width="1em" /><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>r</mi><mo>&#x0002E;</mo></mrow></math></div>
-
-这就是高斯牛顿法。每个观测点贡献两行雅可比，最终要解的系统只有 <math display="inline"><mrow><mn>6</mn><mo>&#x000D7;</mo><mn>6</mn></mrow></math>。若部分位姿方向约束较弱，可以用 LM 的一种常见形式 <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi><mo>&#x0002B;</mo><mi>&#x003BB;</mi><mi>I</mi><mo stretchy="false">&#x00029;</mo><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>r</mi></mrow></math>，根据实际误差下降情况调整阻尼。阻尼能稳定更新，但无法补充观测中缺失的几何信息。
-
-选择优化器时，我会先看两个问题。**一次更新能否负担曲率计算？当前的局部模型能否准确预测误差下降？** 前者决定值得用多少二阶信息，后者决定这一步可以走多远。
