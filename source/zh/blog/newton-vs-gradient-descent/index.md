@@ -4,7 +4,7 @@ reading_lang: zh-CN
 translation_of: newton-vs-gradient-descent
 title: "梯度下降法与牛顿法：从切线、曲率到优化器的选择"
 date: 2026-12-18 08:27:00
-description: 从切线和局部抛物线推导梯度下降法与牛顿法，用统一公式比较常见优化器，手算 Hessian 修正，再为深度学习和视觉几何选择算法。
+description: 从一条抛物线推到多维牛顿步，用五种曲面解释 Hessian 的特征值，再手算一次被拒绝的更新，看修正牛顿法和 LM 如何调整阻尼。
 translated_tags:
   - 优化算法
   - 机器学习
@@ -12,7 +12,7 @@ translated_tags:
 
 站在山坡上，只知道脚下哪里最陡，能看出谷底有多远吗？**梯度下降法**沿局部最陡的下坡方向走，用学习率控制走多远。**牛顿法**还估计坡度怎样变化，用一条抛物线近似眼前的坡面，再去找这条抛物线的驻点。
 
-这两种方法都从一个初值出发，反复更新参数，让目标函数尽可能小。先看它们如何决定第一步，再把同一个问题带到神经网络训练和相机位姿优化中。
+同一张坡度图上，牛顿法有时一步到达谷底，有时却朝山顶走。下面先用一条抛物线和一张等高线图解释这种差别，再手算一次失败的更新，看看怎样调整阻尼，最后把这套判断用到相机位姿优化。
 
 <!-- more -->
 
@@ -73,7 +73,11 @@ translated_tags:
 
 ### 梯度下降：用向量替换导数
 
-在欧氏距离下，给定一个很小的移动距离，负梯度方向能让一阶近似下降得最多。所有分量共用一个学习率。
+固定移动距离，怎样选方向？一阶近似给出的函数值变化是
+
+<div class="reg-eq"><math display="block"><mrow><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi><mo>&#x0003D;</mo><mo fence="false" stretchy="false">&#x02016;</mo><mi>g</mi><mo fence="false" stretchy="false">&#x02016;</mo><mo fence="false" stretchy="false">&#x02016;</mo><mi>p</mi><mo fence="false" stretchy="false">&#x02016;</mo><mi>cos</mi><mi>&#x003B8;</mi><mo>&#x0002E;</mo></mrow></math></div>
+
+这里 <math display="inline"><mrow><mi>&#x003B8;</mi></mrow></math> 是梯度与位移的夹角。梯度非零时，前两个因子固定，夹角为 180° 时变化量最小。于是沿负梯度走，所有分量共用一个学习率。
 
 <div class="reg-eq"><math display="block"><mrow><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>&#x003B1;</mi><mi>g</mi><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x02212;</mo><mi>&#x003B1;</mi><mi>g</mi><mo>&#x0002E;</mo></mrow></math></div>
 
@@ -83,11 +87,33 @@ translated_tags:
 
 <div class="reg-eq"><math display="block"><mrow><mo>&#x02207;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002B;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02248;</mo><mi>g</mi><mo>&#x0002B;</mo><mi>H</mi><mi>p</mi><mo>&#x0002C;</mo><mspace width="2em" /><mi>H</mi><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002B;</mo><mi>p</mi><mo>&#x0002E;</mo></mrow></math></div>
 
-实际计算通常直接解方程组。要理解这个解意味着什么，可以把函数在当前位置附近近似成一个二次函数。
+### 为什么二阶项里要写两次位移？
+
+先固定当前位置 <math display="inline"><mrow><mi>x</mi></mrow></math> 和一条位移 <math display="inline"><mrow><mi>p</mi></mrow></math>，沿这条直线切开曲面。把行程记成 <math display="inline"><mrow><mi>t</mi></mrow></math>，出发时为 0，走完整步时为 1。切出来的曲线只剩一个变量。
+
+<div class="reg-eq"><math display="block"><mrow><mi>&#x003C6;</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002B;</mo><mi>t</mi><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002E;</mo></mrow></math></div>
+
+沿这条线求一次导，得到梯度在位移上的投影乘以位移长度。再求一次导，梯度本身也在变，它沿途的变化率在起点是 <math display="inline"><mrow><mi>H</mi><mi>p</mi></mrow></math>。
+
+<div class="reg-eq"><math display="block"><mrow><msup><mi>&#x003C6;</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi><mo>&#x0002C;</mo><mspace width="2em" /><msup><mi>&#x003C6;</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>p</mi><mo>&#x022A4;</mo></msup><mi>H</mi><mi>p</mi><mo>&#x0002E;</mo></mrow></math></div>
+
+以二维为例，设 <math display="inline"><mrow><mi>p</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>u</mi><mo>&#x0002C;</mo><mi>v</mi><msup><mo stretchy="false">&#x00029;</mo><mo>&#x022A4;</mo></msup></mrow></math>。展开矩阵乘法，两个非对角元素各贡献一次交叉项。二阶偏导连续时，两项相等。
+
+<div class="reg-eq"><math display="block"><mrow><msup><mi>p</mi><mo>&#x022A4;</mo></msup><mi>H</mi><mi>p</mi><mo>&#x0003D;</mo><msub><mi>H</mi><mrow><mn>11</mn></mrow></msub><msup><mi>u</mi><mn>2</mn></msup><mo>&#x0002B;</mo><mn>2</mn><msub><mi>H</mi><mrow><mn>12</mn></mrow></msub><mi>u</mi><mi>v</mi><mo>&#x0002B;</mo><msub><mi>H</mi><mrow><mn>22</mn></mrow></msub><msup><mi>v</mi><mn>2</mn></msup><mo>&#x0002E;</mo></mrow></math></div>
+
+把这两个导数放回一元泰勒公式，在 <math display="inline"><mrow><mi>t</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math> 处估计函数值。每换一个候选位移，就得到一个预测值。把它们写成关于 <math display="inline"><mrow><mi>p</mi></mrow></math> 的函数，便得到二次模型
 
 <div class="reg-eq"><math display="block"><mrow><mi>q</mi><mo stretchy="false">&#x00028;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi><mo>&#x0002B;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><msup><mi>p</mi><mo>&#x022A4;</mo></msup><mi>H</mi><mi>p</mi><mo>&#x0002E;</mo></mrow></math></div>
 
-当 <math display="inline"><mrow><mi>H</mi></mrow></math> 正定时，这个模型沿每个方向都向上弯，牛顿方程的解就是模型的最低点。如果原函数本身就是严格凸二次函数，模型处处准确，完整牛顿步便能从任意起点直接到达最低点。
+### 牛顿方程解出来的究竟是谁的最低点？
+
+先把 <math display="inline"><mrow><mi>x</mi></mrow></math> 固定住。模型里的函数值、梯度和 Hessian 都已知，待选的是位移。假设 <math display="inline"><mrow><msub><mi>p</mi><mo>&#x0002A;</mo></msub></mrow></math> 满足 <math display="inline"><mrow><mi>H</mi><msub><mi>p</mi><mo>&#x0002A;</mo></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi></mrow></math>。如果从这个候选位置再多走任意一段 <math display="inline"><mrow><mi>d</mi></mrow></math>，模型的高度会怎样变化？
+
+<div class="reg-eq"><math display="block"><mrow><mi>q</mi><mo stretchy="false">&#x00028;</mo><msub><mi>p</mi><mo>&#x0002A;</mo></msub><mo>&#x0002B;</mo><mi>d</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>q</mi><mo stretchy="false">&#x00028;</mo><msub><mi>p</mi><mo>&#x0002A;</mo></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>g</mi><mo>&#x0002B;</mo><mi>H</mi><msub><mi>p</mi><mo>&#x0002A;</mo></msub><msup><mo stretchy="false">&#x00029;</mo><mo>&#x022A4;</mo></msup><mi>d</mi><mo>&#x0002B;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><msup><mi>d</mi><mo>&#x022A4;</mo></msup><mi>H</mi><mi>d</mi><mo>&#x0002E;</mo></mrow></math></div>
+
+牛顿方程恰好让第一项消失。若 <math display="inline"><mrow><mi>H</mi></mrow></math> 正定，任何非零的 <math display="inline"><mrow><mi>d</mi></mrow></math> 都让第二项大于零。**无论往哪里挪，模型都会升高。** 这就证明了 <math display="inline"><mrow><msub><mi>p</mi><mo>&#x0002A;</mo></msub></mrow></math> 是模型唯一的最低点。
+
+还差一步才能把这个结论用到原函数。若原函数本身就是严格凸二次函数，沿任何直线切出来的都是抛物线，二阶展开没有余项。此时对所有位移都有 <math display="inline"><mrow><mi>q</mi><mo stretchy="false">&#x00028;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002B;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo></mrow></math>，所以从任意起点走完整步，都会到达原函数的最低点。回看第 1 节的黑色曲线，红色抛物线只在黑点附近贴合它，两个最低点自然可能错开。
 
 ### 同一个学习率能照顾两个方向吗？
 
@@ -164,7 +190,23 @@ Adam 的第 <math display="inline"><mrow><mi>i</mi></mrow></math> 个缩放系�
 
 ## 6. Hessian 出了问题，为什么要先修方向再调步长？
 
-### 先检查方向能否下降
+### 一条直线能看出什么？
+
+沿单位方向 <math display="inline"><mrow><mi>d</mi></mrow></math> 切开二次模型，得到的二阶导数是 <math display="inline"><mrow><msup><mi>d</mi><mo>&#x022A4;</mo></msup><mi>H</mi><mi>d</mi></mrow></math>。如果选的是单位特征向量，这个数恰好等于对应的特征值。把坐标轴转到这些相互垂直的主方向，就能逐个判断曲面向哪边弯。
+
+| Hessian 的特征值 | 曲面示例 | 无约束二次模型的极值 |
+|---|---|---|
+| 正定，全正 | <math display="inline"><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>&#x0002B;</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></math> | 唯一最低点 |
+| 奇异半正定，有正有零 | <math display="inline"><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow></math> | 一整组最低点，或向下无界 |
+| 负定，全负 | <math display="inline"><mrow><mo>&#x02212;</mo><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></math> | 唯一最高点 |
+| 奇异半负定，有负有零 | <math display="inline"><mrow><mo>&#x02212;</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></math> | 一整组最高点，或向上无界 |
+| 不定，有正有负 | <math display="inline"><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></math> | 上下都无界，若有驻点则为鞍点 |
+
+**零曲率的方向还可能有坡度。** 比较 <math display="inline"><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow></math> 和 <math display="inline"><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>&#x0002B;</mo><mi>y</mi></mrow></math>。两者的 Hessian 都是 <math display="inline"><mrow><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">g</mi></mrow><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x0002C;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo></mrow></math>。前者沿着 <math display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>0</mn></mrow></math> 有一整条谷底，后者把这条谷底倾斜了，沿负 <math display="inline"><mrow><mi>y</mi></mrow></math> 方向可以一直下降。如果特征值全为零，模型只剩常数项和线性项。
+
+这张表描述的是二次模型。对一般函数，零曲率方向还要看高阶项。例如 <math display="inline"><mrow><msup><mi>x</mi><mn>4</mn></msup></mrow></math> 和 <math display="inline"><mrow><mo>&#x02212;</mo><msup><mi>x</mi><mn>4</mn></msup></mrow></math> 在原点的梯度和二阶导数都为零，一个取最小值，另一个取最大值。
+
+### 方程能解，方向却可能朝上
 
 考虑 <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></math>，从 <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002C;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math> 出发。此时 <math display="inline"><mrow><mi>g</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>4</mn><msup><mo stretchy="false">&#x00029;</mo><mo>&#x022A4;</mo></msup></mrow></math>，<math display="inline"><mrow><mi>H</mi><mo>&#x0003D;</mo><mo>diag</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math>。牛顿方程给出 <math display="inline"><mrow><mi>p</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>1</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>2</mn><msup><mo stretchy="false">&#x00029;</mo><mo>&#x022A4;</mo></msup></mrow></math>，恰好走到鞍点。函数值从 −3 升到了 0。
 
@@ -174,21 +216,54 @@ Adam 的第 <math display="inline"><mrow><mi>i</mi></mrow></math> 个缩放系�
 
 用正定矩阵 <math display="inline"><mrow><mi>B</mi></mrow></math> 代替局部模型中的 Hessian。最直接的做法是在每个对角元素上加同一个数。
 
-<div class="reg-eq"><math display="block"><mrow><mi>B</mi><mo>&#x0003D;</mo><mi>H</mi><mo>&#x0002B;</mo><mi>&#x003BB;</mi><mi>I</mi><mo>&#x0002C;</mo><mspace width="2em" /><mi>B</mi><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><mo>&#x0002E;</mo></mrow></math></div>
+<div class="reg-eq"><math display="block"><mrow><mi>B</mi><mo>&#x0003D;</mo><mi>H</mi><mo>&#x0002B;</mo><mi>&#x003BC;</mi><mi>I</mi><mo>&#x0002C;</mo><mspace width="2em" /><mi>B</mi><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><mo>&#x0002E;</mo></mrow></math></div>
 
-对称矩阵的每个特征值都会增加 <math display="inline"><mrow><mi>&#x003BB;</mi></mrow></math>。要使最小特征值至少为 <math display="inline"><mrow><mi>&#x003B4;</mi><mo>&#x0003E;</mo><mn>0</mn></mrow></math>，可以取 <math display="inline"><mrow><mi>&#x003BB;</mi><mo>&#x0003D;</mo><mo>max</mo><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mi>&#x003B4;</mi><mo>&#x02212;</mo><msub><mi>&#x003BB;</mi><mrow><mo>min</mo></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>H</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x00029;</mo></mrow></math>。上例取 <math display="inline"><mrow><mi>&#x003B4;</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math>，因此 <math display="inline"><mrow><mi>&#x003BB;</mi><mo>&#x0003D;</mo><mn>3</mn></mrow></math>。
+为什么只改对角线就够了？对任意特征向量 <math display="inline"><mrow><msub><mi>v</mi><mi>i</mi></msub></mrow></math>，有
+
+<div class="reg-eq"><math display="block"><mrow><mo stretchy="false">&#x00028;</mo><mi>H</mi><mo>&#x0002B;</mo><mi>&#x003BC;</mi><mi>I</mi><mo stretchy="false">&#x00029;</mo><msub><mi>v</mi><mi>i</mi></msub><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>&#x003BB;</mi><mi>i</mi></msub><mo>&#x0002B;</mo><mi>&#x003BC;</mi><mo stretchy="false">&#x00029;</mo><msub><mi>v</mi><mi>i</mi></msub><mo>&#x0002E;</mo></mrow></math></div>
+
+主方向不变，每个方向的曲率都增加了同一个量。几何上，这相当于在原来的二次模型上叠加一个以零位移为中心、开口向上的碗。
+
+<div class="reg-eq"><math display="block"><mrow><msub><mi>q</mi><mi>&#x003BC;</mi></msub><mo stretchy="false">&#x00028;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>q</mi><mo stretchy="false">&#x00028;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mfrac><mrow><mi>&#x003BC;</mi></mrow><mrow><mn>2</mn></mrow></mfrac><mo fence="false" stretchy="false">&#x02016;</mo><mi>p</mi><msup><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn></msup><mo>&#x0002E;</mo></mrow></math></div>
+
+对称矩阵的每个特征值都会增加 <math display="inline"><mrow><mi>&#x003BC;</mi></mrow></math>。要使最小特征值至少为 <math display="inline"><mrow><mi>&#x003B4;</mi><mo>&#x0003E;</mo><mn>0</mn></mrow></math>，可以取 <math display="inline"><mrow><mi>&#x003BC;</mi><mo>&#x0003D;</mo><mo>max</mo><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mi>&#x003B4;</mi><mo>&#x02212;</mo><msub><mi>&#x003BB;</mi><mrow><mo>min</mo></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>H</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x00029;</mo></mrow></math>。上例取 <math display="inline"><mrow><mi>&#x003B4;</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math>，因此 <math display="inline"><mrow><mi>&#x003BC;</mi><mo>&#x0003D;</mo><mn>3</mn></mrow></math>。
 
 <div class="reg-eq"><math display="block"><mrow><mi>B</mi><mo>&#x0003D;</mo><mo>diag</mo><mo stretchy="false">&#x00028;</mo><mn>5</mn><mo>&#x0002C;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="2em" /><mi>p</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>0.4</mn><mo>&#x0002C;</mo><mn>4</mn><msup><mo stretchy="false">&#x00029;</mo><mo>&#x022A4;</mo></msup><mo>&#x0002C;</mo><mspace width="2em" /><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>16.8</mn><mo>&#x0002E;</mo></mrow></math></div>
 
 现在方向朝下了。一般地，只要 <math display="inline"><mrow><mi>g</mi><mo>&#x02260;</mo><mn>0</mn></mrow></math> 且 <math display="inline"><mrow><mi>B</mi></mrow></math> 正定，就有 <math display="inline"><mrow><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>p</mi><mo>&#x022A4;</mo></msup><mi>B</mi><mi>p</mi><mo>&#x0003C;</mo><mn>0</mn></mrow></math>。这个例子没有有限的全局最小值，修正保证的是当前位置有下降方向。若已处于梯度为零的鞍点，单靠这种平移仍会得到零步。
 
-### 工程实现中怎样决定这一步走多远？
+### 每轮都要算最小特征值吗？
 
-1. **选方向。** 小型稠密问题可尝试 Cholesky 分解。若分解失败，给对角线加正数并逐步增大，再尝试分解。也可以用修正 Cholesky，或把过小的特征值单独抬到正阈值，尽量保留其他方向的曲率。
-2. **试走一步。** 得到下降方向后，从完整步开始回溯。若实际下降不够，就把步长减半，直到满足下方的 Armijo 条件。这里 <math display="inline"><mrow><mn>0</mn><mo>&#x0003C;</mo><mi>c</mi><mo>&#x0003C;</mo><mn>1</mn></mrow></math>，例如取 <math display="inline"><mrow><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>4</mn></mrow></msup></mrow></math>。
-3. **检查结果。** 若反复缩步仍无法取得有效下降，检查梯度、参数单位和条件数。也可以改用信赖域，在限定半径内求解模型，根据实际下降与预测下降的比值调整半径。
+**通常不用。** 上面的公式给出一个精确的平移量。小型稠密问题可以直接尝试 Cholesky 分解，成功后还能复用分解结果求步长。若分解失败，先从零切换到一个正数，之后每次失败就把阻尼翻倍。初值可以取最大对角元素绝对值的千分之一，并设置与问题尺度相符的正下限。
+
+分解成功只说明修正后的模型有谷底。接下来还要用原函数检验这一步。常见做法有两种。
+
+### 做法一，固定方向，回溯步长
+
+得到下降方向后，从完整步开始回溯。若实际下降不够，就把步长减半，直到满足下方的 Armijo 条件。这里 <math display="inline"><mrow><mn>0</mn><mo>&#x0003C;</mo><mi>c</mi><mo>&#x0003C;</mo><mn>1</mn></mrow></math>，例如取 <math display="inline"><mrow><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>4</mn></mrow></msup></mrow></math>。
 
 <div class="reg-eq"><math display="block"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002B;</mo><mi>&#x003B1;</mi><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02264;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mi>c</mi><mi>&#x003B1;</mi><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi><mo>&#x0002E;</mo></mrow></math></div>
+
+### 做法二，比较预测和实测，重新调整阻尼
+
+假设模型预测能下降 100，实际只下降了 1。虽然函数值变小了，模型却把收益高估了 100 倍。用增益比 <math display="inline"><mrow><mi>&#x003C1;</mi></mrow></math> 就能区分这两件事。
+
+<div class="reg-eq"><math display="block"><mrow><mi>&#x003C1;</mi><mo>&#x0003D;</mo><mfrac><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002B;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo></mrow><mrow><mi>q</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>q</mi><mo stretchy="false">&#x00028;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo></mrow></mfrac><mo>&#x0003D;</mo><mfrac><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002B;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo></mrow><mrow><mo>&#x02212;</mo><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi><mo>&#x02212;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><msup><mi>p</mi><mo>&#x022A4;</mo></msup><mi>H</mi><mi>p</mi></mrow></mfrac><mo>&#x0002E;</mo></mrow></math></div>
+
+这里用带阻尼的模型求候选步，用**未加惩罚的模型**预测原目标的下降量。分母应为正，若它已接近数值精度，应先检查是否收敛。
+
+**手算一次被拒绝的更新。** 取 <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><mn>1</mn><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></math>，从 <math display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>0.5</mn></mrow></math> 出发。此处函数值为 0.5625，梯度为 −1.5，二阶导数为 −1。修正后的方程是 <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>&#x003BC;</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mi>p</mi><mo>&#x0003D;</mo><mn>1.5</mn></mrow></math>。
+
+| 阻尼 μ | 位移 p | 试探位置 | 预测下降 | 实际下降 | 处理 |
+|---|---|---|---|---|---|
+| 2 | 1.5 | 2 | 3.375 | −8.4375 | 拒绝 |
+| 4 | 0.5 | 1 | 0.875 | 0.5625 | 接受 |
+
+第一次，修正后的曲率已经是正数 1，但一步跨过了谷底，函数值升到了 9。此时 <math display="inline"><mrow><mi>&#x003C1;</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2.5</mn></mrow></math>。保留原位置，把阻尼翻倍，复用同一份梯度和 Hessian 重算。第二次 <math display="inline"><mrow><mi>&#x003C1;</mi><mo>&#x02248;</mo><mn>0.64</mn></mrow></math>，这一步刚好到达右侧最低点。
+
+一种可用的示例规则是，增益比低于 0.1 时拒绝并加倍阻尼，介于 0.1 和 0.75 之间时接受并保持阻尼，高于 0.75 时接受并将阻尼减半。下一轮沿用调整后的值。实现时还要限制重试次数，检查梯度大小和步长。
+
+**能下降，为什么还不能保证全局最优？** 在上例中给原函数加上 <math display="inline"><mrow><mn>0.1</mn><mi>x</mi></mrow></math>，左边的谷底会比右边更低。若从右侧局部最低点出发，梯度已经为零，任何正定修正都会给出零步。即使完全避开鞍点，局部信息也无法告诉我们另一个谷底有多深。
 
 ## 7. 根据问题结构选择优化方法
 
@@ -208,9 +283,15 @@ Adam 的第 <math display="inline"><mrow><mi>i</mi></mrow></math> 个缩放系�
 
 高斯牛顿法省略最后一项。残差较小且残差函数的二阶导数有界时，这一项往往较小。若雅可比矩阵列满秩，<math display="inline"><mrow><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi></mrow></math> 正定。若观测几何退化，它可能接近奇异。
 
-这就是高斯牛顿法。每个观测点贡献两行雅可比，最终要解的系统只有 <math display="inline"><mrow><mn>6</mn><mo>&#x000D7;</mo><mn>6</mn></mrow></math>。若部分位姿方向约束较弱，可以用 LM 的一种常见形式 <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi><mo>&#x0002B;</mo><mi>&#x003BB;</mi><mi>I</mi><mo stretchy="false">&#x00029;</mo><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>r</mi></mrow></math>，根据实际误差下降情况调整阻尼。阻尼能稳定更新，但无法补充观测中缺失的几何信息。
+只优化单帧相机的六自由度位姿时，每个观测点贡献两行雅可比，最终要解的系统只有 <math display="inline"><mrow><mn>6</mn><mo>&#x000D7;</mo><mn>6</mn></mrow></math>。若部分位姿方向约束较弱，可以用 LM 的一种常见形式 <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi><mo>&#x0002B;</mo><mi>&#x003BC;</mi><mi>I</mi><mo stretchy="false">&#x00029;</mo><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>r</mi></mrow></math>，根据实际误差下降情况调整阻尼。阻尼能稳定更新，但无法补充观测中缺失的几何信息。
 
-这里的阻尼加在高斯牛顿近似上。阻尼趋近于零且系统满秩时，LM 接近高斯牛顿法。阻尼很大时，<math display="inline"><mrow><mi>p</mi><mo>&#x02248;</mo><mo>&#x02212;</mo><mi>g</mi><mo>&#x0002F;</mo><mi>&#x003BB;</mi></mrow></math>，接近短步梯度下降。若模型预测下降很多，实际误差反而增大，就拒绝这一步并增大阻尼重算。若两者吻合且下降充分，可以减小阻尼。
+这里选阻尼比一般牛顿法简单。对任意非零向量 <math display="inline"><mrow><mi>v</mi></mrow></math>，都有
+
+<div class="reg-eq"><math display="block"><mrow><msup><mi>v</mi><mo>&#x022A4;</mo></msup><mo stretchy="false">&#x00028;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi><mo>&#x0002B;</mo><mi>&#x003BC;</mi><mi>I</mi><mo stretchy="false">&#x00029;</mo><mi>v</mi><mo>&#x0003D;</mo><mo fence="false" stretchy="false">&#x02016;</mo><mi>J</mi><mi>v</mi><msup><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn></msup><mo>&#x0002B;</mo><mi>&#x003BC;</mi><mo fence="false" stretchy="false">&#x02016;</mo><mi>v</mi><msup><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn></msup><mo>&#x0002E;</mo></mrow></math></div>
+
+第一项不可能为负。只要 <math display="inline"><mrow><mi>&#x003BC;</mi><mo>&#x0003E;</mo><mn>0</mn></mrow></math>，第二项就严格为正，即使 <math display="inline"><mrow><mi>J</mi></mrow></math> 缺秩也成立。因此采用这种单位阵阻尼的 LM 时，选阻尼主要看步长和预测效果。计算上节的增益比时，把分母中的 <math display="inline"><mrow><mi>H</mi></mrow></math> 换成 <math display="inline"><mrow><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi></mrow></math> 即可。
+
+阻尼趋近于零且系统满秩时，LM 接近高斯牛顿法。阻尼很大时，<math display="inline"><mrow><mi>p</mi><mo>&#x02248;</mo><mo>&#x02212;</mo><mi>g</mi><mo>&#x0002F;</mo><mi>&#x003BC;</mi></mrow></math>，接近短步梯度下降。若模型预测下降很多，实际误差反而增大，就拒绝这一步并增大阻尼重算。若两者吻合且下降充分，可以减小阻尼。
 
 ### 选型速查
 
