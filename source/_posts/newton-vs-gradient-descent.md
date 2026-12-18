@@ -1,45 +1,66 @@
 ---
-title: "Gradient Descent and Newton’s Method: From One Variable to Many"
+title: "Gradient Descent and Newton’s Method: From Tangents to Choosing an Optimizer"
 date: 2026-12-18 08:27:00
-description: Start with a parabola, then watch a two-dimensional animation to see how gradients, curvature and learning rates shape each step. Compare costs and convergence in practice.
+description: Derive gradient descent and Newton steps, compare optimizers in one framework, repair an indefinite Hessian and choose a method for learning or camera geometry.
 tags:
   - Optimization
   - Machine Learning
 ---
 
-How do we find an input that makes a function as small as possible? Gradient descent measures the slope and takes a step downhill. Newton’s method also estimates how quickly the slope changes and uses that information to predict where it will reach zero.
+Standing on a slope, can you tell how far away the valley floor is just by knowing which way is steepest? **Gradient descent** follows the steepest local descent direction and uses a learning rate to scale the step. **Newton’s method** also estimates how the slope changes, fits a local parabola and finds its stationary point.
 
-We’ll work out the first step of each method on a parabola, then see why the same calculations produce strikingly different paths in two dimensions.
+Both methods start with a guess and repeatedly update the parameters in search of a minimum. We’ll work through the first step, then see how the same choice plays out in neural network training and camera pose refinement.
 
 <!-- more -->
 
-## 1. In one dimension, which way and how far?
+## 1. One variable: what does curvature add to a tangent?
 
-Suppose we can evaluate a function and its derivatives only at our current point. Try <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mn>3</mn><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></math> starting at <math display="inline"><mrow><msub><mi>x</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>7</mn></mrow></math>. We know the minimum is at <math display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>3</mn></mrow></math>, so we can check each step against the answer.
+<img src="/images/newton-vs-gradient-descent/models.png" width="1120" height="406" style="width:100%;height:auto" alt="At the same black dot, the blue tangent slopes down to the right. The red parabola bottoms out to the left of the black curve’s minimum.">
 
-### Gradient descent follows the downhill direction
+Both black curves show <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>1</mn><mo>&#x0002B;</mo><msup><mi>x</mi><mn>4</mn></msup></mrow></math> with a dot at <math display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>1.5</mn></mrow></math>. The blue line on the left is the tangent. The red curve on the right is the local quadratic approximation. At the open circle the red curve has reached its minimum while the black curve is still heading downhill.
 
-In one dimension the gradient is the derivative. A positive derivative means that a small step to the left lowers the function value. A negative derivative tells us to go right. Negate the derivative and multiply by a positive number <math display="inline"><mrow><mi>&#x003B1;</mi></mrow></math>, called the learning rate, to get the displacement.
+### How does gradient descent use the first-order Taylor expansion?
+
+At position <math display="inline"><mrow><mi>x</mi></mrow></math>, a small displacement <math display="inline"><mrow><mi>p</mi></mrow></math> changes the function value by approximately the slope times the displacement.
+
+<div class="reg-eq"><math display="block"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002B;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02248;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mi>p</mi><mo>&#x0002E;</mo></mrow></math></div>
+
+For a nonzero derivative, choosing a displacement of the opposite sign lowers the linear model. The blue tangent keeps falling indefinitely, so it gives no finite minimizer. Choose a positive learning rate <math display="inline"><mrow><mi>&#x003B1;</mi></mrow></math> and set <math display="inline"><mrow><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>&#x003B1;</mi><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math>.
 
 <div class="reg-eq"><math display="block"><mrow><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x02212;</mo><mi>&#x003B1;</mi><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002E;</mo></mrow></math></div>
 
-Here <math display="inline"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>2</mn><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mn>3</mn><mo stretchy="false">&#x00029;</mo></mrow></math>, so the initial slope is <math display="inline"><mrow><mn>8</mn></mrow></math>. With <math display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>0.25</mn></mrow></math>, the first step takes us from <math display="inline"><mrow><mn>7</mn></mrow></math> to <math display="inline"><mrow><mn>7</mn><mo>&#x02212;</mo><mn>0.25</mn><mo>&#x000D7;</mo><mn>8</mn><mo>&#x0003D;</mo><mn>5</mn></mrow></math>. The slope is now <math display="inline"><mrow><mn>4</mn></mrow></math>, so we move to <math display="inline"><mrow><mn>4</mn></mrow></math>. **The learning rate stayed fixed while the distance traveled fell from 2 to 1.**
+The derivative at the dot is <math display="inline"><mrow><mo>&#x02212;</mo><mn>13.5</mn></mrow></math>. With <math display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>0.02</mn></mrow></math>, we move <math display="inline"><mrow><mn>0.27</mn></mrow></math> to the right and reach <math display="inline"><mrow><mo>&#x02212;</mo><mn>1.23</mn></mrow></math>. The blue arrow shows the downhill direction along the tangent. We evaluate the next derivative on the black curve.
 
-### Newton’s method predicts where the slope vanishes
+### How does Newton’s method use the second-order expansion?
 
-Newton’s method was developed for finding roots. In optimization we apply it to <math display="inline"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math> because the slope vanishes at an interior minimum of a smooth function. Approximate the derivative by a straight line near the current point. After a displacement <math display="inline"><mrow><mi>p</mi></mrow></math>, the predicted slope is
+Keeping the second-order term gives the red parabola. Differentiate with respect to the displacement and set the result to zero to find the model’s stationary point.
 
-<div class="reg-eq"><math display="block"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002B;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02248;</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo><mi>p</mi><mo>&#x0002E;</mo></mrow></math></div>
+<div class="reg-eq"><math display="block"><mrow><mi>q</mi><mo stretchy="false">&#x00028;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mi>p</mi><mo>&#x0002B;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><msup><mi>p</mi><mn>2</mn></msup><mo>&#x0002E;</mo></mrow></math></div>
 
-Set the right side to zero. When the second derivative is nonzero, solve for the displacement and add it to the current point to get the full Newton update.
+<div class="reg-eq"><math display="block"><mrow><msup><mi>q</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mi>p</mi><mo>&#x0003D;</mo><mn>0</mn><mo>&#x0002E;</mo></mrow></math></div>
 
-<div class="reg-eq"><math display="block"><mrow><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mfrac><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo></mrow><mrow><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002B;</mo><mi>p</mi><mo>&#x0002E;</mo></mrow></math></div>
+With positive second derivative, this point minimizes the model. Adding the displacement to the current position gives the full Newton step.
 
-The second derivative of this parabola is always <math display="inline"><mrow><mn>2</mn></mrow></math>. Each unit we move left reduces the slope by 2. To take the slope from 8 to 0, move left by 4. Newton’s method gives exactly <math display="inline"><mrow><mn>7</mn><mo>&#x02212;</mo><mn>8</mn><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0003D;</mo><mn>3</mn></mrow></math>.
+<div class="reg-eq"><math display="block"><mrow><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x02212;</mo><mfrac><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo></mrow><mrow><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></mfrac><mo>&#x0002E;</mo></mrow></math></div>
 
-**Can gradient descent get there in one step too?** Yes. Choose a learning rate of <math display="inline"><mrow><mn>0.5</mn></mrow></math>, the reciprocal of the second derivative here. But what happens when two directions have different curvatures? Can one learning rate work perfectly for both?
+The second derivative at the dot is <math display="inline"><mrow><mn>27</mn></mrow></math>. The Newton step is <math display="inline"><mrow><mn>13.5</mn><mo>&#x0002F;</mo><mn>27</mn><mo>&#x0003D;</mo><mn>0.5</mn></mrow></math>, putting the open circle at <math display="inline"><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></math>, still one unit away from the actual minimizer at <math display="inline"><mrow><mn>0</mn></mrow></math>.
 
-## 2. From a number to a vector
+**What if the slope stays the same but curvature changes?** Take a slope of 10. Second derivatives of 100, 10 and 0.1 give Newton steps of −0.1, −1 and −100 respectively. Smaller positive curvature predicts a more distant minimum. That prediction can take us beyond the region where the model is accurate.
+
+## 2. When is one step enough?
+
+Switch to <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></math> and start at <math display="inline"><mrow><msub><mi>x</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>10</mn></mrow></math>. The derivative is <math display="inline"><mrow><mn>2</mn><mi>x</mi></mrow></math> and the second derivative is always <math display="inline"><mrow><mn>2</mn></mrow></math>. Gradient descent at a learning rate of <math display="inline"><mrow><mn>0.1</mn></mrow></math> retains 80% of the coordinate each time. Newton’s method subtracts the entire current coordinate.
+
+<div class="reg-eq"><math display="block"><mrow><msubsup><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow><mrow><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">D</mi></mrow></mrow></msubsup><mo>&#x0003D;</mo><mn>0.8</mn><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002C;</mo><mspace width="2em" /><msubsup><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow><mrow><mi>&#x0004E;</mi></mrow></msubsup><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x02212;</mo><mfrac><mrow><mn>2</mn><msub><mi>x</mi><mi>k</mi></msub></mrow><mrow><mn>2</mn></mrow></mfrac><mo>&#x0003D;</mo><mn>0</mn><mo>&#x0002E;</mo></mrow></math></div>
+
+| Iteration | 0 | 1 | 2 | 3 | 10 | 20 |
+|---|---:|---:|---:|---:|---:|---:|
+| Gradient descent | 10 | 8 | 6.4 | 5.12 | 1.074 | 0.115 |
+| Newton | 10 | 0 | 0 | 0 | 0 | 0 |
+
+Here the quadratic model matches the function everywhere. Gradient descent with <math display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>0.5</mn></mrow></math> also gets there in one step. For the quartic in the sketch, the Newton update multiplies each nonzero coordinate by <math display="inline"><mrow><mn>2</mn><mo>&#x0002F;</mo><mn>3</mn></mrow></math>. Curvature keeps changing and vanishes at the solution.
+
+## 3. Why does direction matter in multiple dimensions?
 
 Now let <math display="inline"><mrow><mi>x</mi></mrow></math> hold all the parameters and let <math display="inline"><mrow><mi>p</mi></mrow></math> hold their changes. Collect the first partial derivatives into the gradient vector <math display="inline"><mrow><mi>g</mi></mrow></math> and the second partial derivatives into the Hessian matrix <math display="inline"><mrow><mi>H</mi></mrow></math>.
 
@@ -65,17 +86,15 @@ In practice we solve the system directly. To see what the solution means, approx
 
 When <math display="inline"><mrow><mi>H</mi></mrow></math> is positive definite, the model curves upward in every direction. The Newton step minimizes that model. If the objective itself is a strictly convex quadratic, the model is exact everywhere and one full Newton step reaches the minimum from any starting point.
 
-## 3. Why does one path zigzag while the other goes straight to the origin?
+### Can one learning rate serve both directions?
 
 Each ellipse in the animation connects points with the same function value. Both methods start at <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>4</mn><mo>&#x0002C;</mo><mn>1.4</mn><mo stretchy="false">&#x00029;</mo></mrow></math> and minimize
 
 <div class="reg-eq"><math display="block"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0.5</mn><msup><mi>x</mi><mn>2</mn></msup><mo>&#x0002B;</mo><mn>4</mn><msup><mi>y</mi><mn>2</mn></msup><mo>&#x0002E;</mo></mrow></math></div>
 
-<img src="/images/newton-vs-gradient-descent/descent.gif" alt="The cyan gradient descent path repeatedly crosses the horizontal axis. The orange Newton step goes straight to the origin." width="1120" height="630" style="width:100%;height:auto" loading="lazy">
+<img src="/images/newton-vs-gradient-descent/descent.gif?v=2" width="1120" height="490" style="width:100%;height:auto" alt="Blue gradient steps zigzag across elliptical contours. One red Newton step reaches the center." loading="lazy">
 
-**Watch the height of the cyan dots and the tip of the orange arrow.** Gradient descent crosses the horizontal axis on every step with shrinking amplitude. Newton’s method reaches the origin immediately. [Open the HD video to pause and replay the steps](/images/newton-vs-gradient-descent/descent.mp4)
-
-### Why does the cyan path cross the axis?
+Both paths start at the black dot. Blue traces gradient descent and red shows the full Newton step. [Pause or replay the animation](/images/newton-vs-gradient-descent/descent.mp4?v=2)
 
 The partial derivatives are <math display="inline"><mrow><mi>x</mi></mrow></math> and <math display="inline"><mrow><mn>8</mn><mi>y</mi></mrow></math>. At the start the gradient is <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>4</mn><mo>&#x0002C;</mo><mn>11.2</mn><mo stretchy="false">&#x00029;</mo></mrow></math>. With the animation’s learning rate <math display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>0.225</mn></mrow></math>, the first step moves right by <math display="inline"><mrow><mn>0.9</mn></mrow></math> and down by <math display="inline"><mrow><mn>2.52</mn></mrow></math>, landing at <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>3.1</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>1.12</mn><mo stretchy="false">&#x00029;</mo></mrow></math>.
 
@@ -89,8 +108,6 @@ The horizontal coordinate retains 77.5% of its value. The vertical coordinate fl
 | 1 | −3.1 | −1.12 | 9.8226 | 0 |
 | 2 | −2.4025 | 0.896 | 6.0973 | 0 |
 | 24 | −0.00882 | 0.00661 | 0.000214 | 0 |
-
-### Why does the orange arrow point exactly at the origin?
 
 Gradient descent would need <math display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math> to eliminate the horizontal coordinate in one step and <math display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>1</mn><mo>&#x0002F;</mo><mn>8</mn></mrow></math> to eliminate the vertical one. A single learning rate cannot do both.
 
@@ -110,35 +127,6 @@ A gradient is enough for an update, and on large datasets a minibatch can estima
 
 Raise the learning rate from 0.225 to 0.25 and the vertical coordinate alternates between 1.4 and −1.4 forever. Choose a very small rate and the horizontal coordinate barely moves. The wider the gap between the two curvatures, the harder this compromise becomes.
 
-### Newton’s method handles uneven curvature, but its model can be inaccurate
-
-Try <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>x</mi><mn>4</mn></msup></mrow></math>. The minimum is easy to locate, yet starting at <math display="inline"><mrow><msub><mi>x</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>9</mn></mrow></math>, Newton’s method visits 6 and then 4. Substituting the derivatives explains why. For nonzero <math display="inline"><mrow><msub><mi>x</mi><mi>k</mi></msub></mrow></math>,
-
-<div class="reg-eq"><math display="block"><mrow><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x02212;</mo><mfrac><mrow><mn>4</mn><msubsup><mi>x</mi><mi>k</mi><mn>3</mn></msubsup></mrow><mrow><mn>12</mn><msubsup><mi>x</mi><mi>k</mi><mn>2</mn></msubsup></mrow></mfrac><mo>&#x0003D;</mo><mfrac><mrow><mn>2</mn></mrow><mrow><mn>3</mn></mrow></mfrac><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002E;</mo></mrow></math></div>
-
-On the way from <math display="inline"><mrow><mn>9</mn></mrow></math> to <math display="inline"><mrow><mn>6</mn></mrow></math>, curvature drops from <math display="inline"><mrow><mn>972</mn></mrow></math> to <math display="inline"><mrow><mn>432</mn></mrow></math>. A model that uses the initial curvature for the entire step quickly loses accuracy. Each update leaves <math display="inline"><mrow><mn>2</mn><mo>&#x0002F;</mo><mn>3</mn></mrow></math> of the previous distance to the minimum, so convergence is linear. The usual local quadratic convergence result requires a sufficiently smooth Hessian near the solution and an invertible Hessian at the solution. Here, <math display="inline"><mrow><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math>.
-
-### Newton’s method can also converge to a saddle
-
-A zero gradient is only a clue in the search for a minimum. Both methods can stop at a local minimum. A further risk is that a saddle point also satisfies the equation Newton’s method solves.
-
-Take <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></math>. The origin is a minimum along <math display="inline"><mrow><mi>x</mi></mrow></math> and a maximum along <math display="inline"><mrow><mi>y</mi></mrow></math>.
-
-<div class="reg-eq"><math display="block"><mrow><mi>g</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mi>x</mi><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>2</mn><mi>y</mi><msup><mo stretchy="false">&#x00029;</mo><mo>&#x022A4;</mo></msup><mo>&#x0002C;</mo><mspace width="2em" /><mi>H</mi><mo>&#x0003D;</mo><mo>diag</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002E;</mo></mrow></math></div>
-
-Starting from <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002C;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math>, the methods diverge on the first step.
-
-| Method | New point | Change in objective |
-|---|---|---|
-| Gradient descent with learning rate 0.1 | <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>0.8</mn><mo>&#x0002C;</mo><mn>1.2</mn><mo stretchy="false">&#x00029;</mo></mrow></math> | Falls from 0 to −0.8 |
-| Full Newton step | <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo></mrow></math> | Stays at 0 and stops at the saddle |
-
-This example has no finite global minimum, making it useful for isolating the effect of negative curvature. In the <math display="inline"><mrow><mi>y</mi></mrow></math> direction, Newton’s method divides by a negative number and reverses the descent direction.
-
-In practice, first check <math display="inline"><mrow><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi></mrow></math>. If it is negative, a sufficiently small positive step decreases the objective. If it is positive, even a short step in that direction increases the objective locally. Switch to the negative gradient or choose <math display="inline"><mrow><mi>&#x003BB;</mi></mrow></math> to make <math display="inline"><mrow><mi>H</mi><mo>&#x0002B;</mo><mi>&#x003BB;</mi><mi>I</mi></mrow></math> positive definite and solve the modified system.
-
-## 5. Which method should I use in practice?
-
 | Consideration | Gradient descent | Standard Newton’s method |
 |---|---|---|
 | Information per step | Gradient | Gradient and curvature |
@@ -149,34 +137,86 @@ In practice, first check <math display="inline"><mrow><msup><mi>g</mi><mo>&#x022
 
 With <math display="inline"><mrow><mi>n</mi></mrow></math> parameters, gradient descent needs just a vector update once the gradient is available. Direct factorization of a general dense positive definite Hessian typically costs <math display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>n</mi><mn>3</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math> operations. Sparsity or methods using only Hessian-vector products can change that cost substantially. Compare time and memory to reach the same error tolerance alongside iteration counts.
 
+## 5. A common update rule for several optimizers
+
+Write the parameters as <math display="inline"><mrow><msub><mi>&#x003B8;</mi><mi>t</mi></msub></mrow></math>. We can break an update into three choices. Which gradient information do we use? How do we transform its components? How far do we move overall?
+
+<div class="reg-eq"><math display="block"><mrow><msub><mi>&#x003B8;</mi><mrow><mi>t</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>&#x003B8;</mi><mi>t</mi></msub><mo>&#x02212;</mo><msub><mi>&#x003B1;</mi><mi>t</mi></msub><msub><mi>P</mi><mi>t</mi></msub><msub><mi>m</mi><mi>t</mi></msub><mo>&#x0002E;</mo></mrow></math></div>
+
+- <math display="inline"><mrow><msub><mi>m</mi><mi>t</mi></msub></mrow></math> is the gradient signal. It can be the current gradient or a weighted average of past and current gradients.
+- <math display="inline"><mrow><msub><mi>P</mi><mi>t</mi></msub></mrow></math> is a preconditioner. Diagonal entries rescale individual coordinates. Off-diagonal entries can mix coordinates.
+- <math display="inline"><mrow><msub><mi>&#x003B1;</mi><mi>t</mi></msub></mrow></math> sets the overall scale. The distance traveled also depends on <math display="inline"><mrow><mo fence="false" stretchy="false">&#x02016;</mo><msub><mi>P</mi><mi>t</mi></msub><msub><mi>m</mi><mi>t</mi></msub><mo fence="false" stretchy="false">&#x02016;</mo></mrow></math>.
+
+| Method | Gradient signal | Direction or scale |
+|---|---|---|
+| GD / SGD | Full / stochastic gradient | Identity, with a shared learning rate |
+| Momentum | Exponentially accumulated gradients | Identity, with history influencing direction |
+| Adam | Bias-corrected first moment | Diagonal scaling from averaged squared gradients |
+| Newton | Current gradient | Apply the inverse Hessian, with unit scale for a full step |
+| L-BFGS | Current gradient | Use recent parameter and gradient differences to approximate the inverse Hessian action |
+
+In the animation, <math display="inline"><mrow><msub><mi>m</mi><mi>t</mi></msub><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>4</mn><mo>&#x0002C;</mo><mn>11.2</mn><msup><mo stretchy="false">&#x00029;</mo><mo>&#x022A4;</mo></msup></mrow></math>. Gradient descent uses <math display="inline"><mrow><msub><mi>P</mi><mi>t</mi></msub><mo>&#x0003D;</mo><mi>I</mi></mrow></math> and moves by <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>0.9</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>2.52</mn><mo stretchy="false">&#x00029;</mo></mrow></math>. Newton’s method uses <math display="inline"><mrow><msub><mi>P</mi><mi>t</mi></msub><mo>&#x0003D;</mo><mo>diag</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002C;</mo><mn>1</mn><mo>&#x0002F;</mo><mn>8</mn><mo stretchy="false">&#x00029;</mo></mrow></math> and moves by <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>4</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>1.4</mn><mo stretchy="false">&#x00029;</mo></mrow></math>. Both start with the same gradient. **Changing the relative sizes of the components changes the direction.**
+
+Adam scales component <math display="inline"><mrow><mi>i</mi></mrow></math> by <math display="inline"><mrow><mn>1</mn><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><msqrt><mrow><msub><mover accent="true"><mi>v</mi><mo>&#x0005E;</mo></mover><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>i</mi></mrow></msub></mrow></msqrt><mo>&#x0002B;</mo><mi>&#x003F5;</mi><mo stretchy="false">&#x00029;</mo></mrow></math>, where <math display="inline"><mrow><mover accent="true"><mi>v</mi><mo>&#x0005E;</mo></mover></mrow></math> is a bias-corrected moving average of elementwise squared gradients. This second moment tracks gradient magnitudes. The Hessian measures how gradients change with the parameters. AdamW also applies decoupled weight decay, so the formula above covers only its gradient update.
+
+## 6. When the Hessian fails, fix the direction before the step length
+
+### Check whether the direction descends
+
+Take <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></math> at <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002C;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math>. Here <math display="inline"><mrow><mi>g</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>4</mn><msup><mo stretchy="false">&#x00029;</mo><mo>&#x022A4;</mo></msup></mrow></math> and <math display="inline"><mrow><mi>H</mi><mo>&#x0003D;</mo><mo>diag</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math>. The Newton equation gives <math display="inline"><mrow><mi>p</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>1</mn><mo>&#x0002C;</mo><mo>&#x02212;</mo><mn>2</mn><msup><mo stretchy="false">&#x00029;</mo><mo>&#x022A4;</mo></msup></mrow></math>, leading straight to a saddle. The objective rises from −3 to 0.
+
+The directional derivative is <math display="inline"><mrow><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi><mo>&#x0003D;</mo><mn>6</mn><mo>&#x0003E;</mo><mn>0</mn></mrow></math>. Even a small positive step uphill increases the objective. A separate problem arises when an eigenvalue is close to zero. The solve can amplify slight gradient errors along that direction.
+
+### Shift the diagonal to repair the Hessian
+
+Use a positive definite matrix <math display="inline"><mrow><mi>B</mi></mrow></math> in the local model. The simplest modification adds the same number to each diagonal entry.
+
+<div class="reg-eq"><math display="block"><mrow><mi>B</mi><mo>&#x0003D;</mo><mi>H</mi><mo>&#x0002B;</mo><mi>&#x003BB;</mi><mi>I</mi><mo>&#x0002C;</mo><mspace width="2em" /><mi>B</mi><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><mo>&#x0002E;</mo></mrow></math></div>
+
+Every eigenvalue of a symmetric matrix increases by <math display="inline"><mrow><mi>&#x003BB;</mi></mrow></math>. To keep the smallest eigenvalue at least <math display="inline"><mrow><mi>&#x003B4;</mi><mo>&#x0003E;</mo><mn>0</mn></mrow></math>, choose <math display="inline"><mrow><mi>&#x003BB;</mi><mo>&#x0003D;</mo><mo>max</mo><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mi>&#x003B4;</mi><mo>&#x02212;</mo><msub><mi>&#x003BB;</mi><mrow><mo>min</mo></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>H</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x00029;</mo></mrow></math>. Here <math display="inline"><mrow><mi>&#x003B4;</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math> gives <math display="inline"><mrow><mi>&#x003BB;</mi><mo>&#x0003D;</mo><mn>3</mn></mrow></math>.
+
+<div class="reg-eq"><math display="block"><mrow><mi>B</mi><mo>&#x0003D;</mo><mo>diag</mo><mo stretchy="false">&#x00028;</mo><mn>5</mn><mo>&#x0002C;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="2em" /><mi>p</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>0.4</mn><mo>&#x0002C;</mo><mn>4</mn><msup><mo stretchy="false">&#x00029;</mo><mo>&#x022A4;</mo></msup><mo>&#x0002C;</mo><mspace width="2em" /><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>16.8</mn><mo>&#x0002E;</mo></mrow></math></div>
+
+The new direction goes downhill. In general, if <math display="inline"><mrow><mi>g</mi><mo>&#x02260;</mo><mn>0</mn></mrow></math> and <math display="inline"><mrow><mi>B</mi></mrow></math> is positive definite, then <math display="inline"><mrow><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>p</mi><mo>&#x022A4;</mo></msup><mi>B</mi><mi>p</mi><mo>&#x0003C;</mo><mn>0</mn></mrow></math>. This objective has no finite global minimum. The guarantee is local descent. At a saddle with exactly zero gradient, shifting alone still gives a zero step.
+
+### How much of the step should we take?
+
+1. **Choose a direction.** For small dense problems try Cholesky factorization. If it fails, add a positive diagonal shift and increase it until the factorization succeeds. Modified Cholesky or flooring small eigenvalues can preserve more curvature in other directions.
+2. **Try the step.** With a descent direction, start at a full step and halve the length until the Armijo condition below holds. Choose <math display="inline"><mrow><mn>0</mn><mo>&#x0003C;</mo><mi>c</mi><mo>&#x0003C;</mo><mn>1</mn></mrow></math>, for example <math display="inline"><mrow><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>4</mn></mrow></msup></mrow></math>.
+3. **Check the result.** If backtracking repeatedly makes negligible progress, inspect the gradient, parameter units and conditioning. A trust-region method instead solves the model within a radius and adjusts it using the ratio of actual to predicted decrease.
+
+<div class="reg-eq"><math display="block"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002B;</mo><mi>&#x003B1;</mi><mi>p</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02264;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mi>c</mi><mi>&#x003B1;</mi><msup><mi>g</mi><mo>&#x022A4;</mo></msup><mi>p</mi><mo>&#x0002E;</mo></mrow></math></div>
+
+## 7. Choose a method by the structure of the problem
+
+### Large models: start with memory and cost per update
+
 **For neural network training, start with the cost of one update.** With 1.7 billion parameters, an FP32 gradient takes about 6.8 GB and an explicit dense Hessian about 11.56 EB. Large-scale training often uses SGD or AdamW. Adam’s second moment tracks a moving average of elementwise squared gradients. It measures a different quantity from the second derivatives of the objective.
+
+### PnP and camera calibration: inspect the residuals and Jacobian
 
 **For camera pose optimization, start with the residual structure.** In perspective-n-point (PnP) refinement with fixed 3D points, the camera pose typically has just six local degrees of freedom. Stack the pixel reprojection residuals into a vector <math display="inline"><mrow><mi>r</mi></mrow></math> and let <math display="inline"><mrow><mi>J</mi></mrow></math> be its Jacobian with respect to the pose increment. Linearizing the residuals gives
 
 <div class="reg-eq"><math display="block"><mrow><msub><mo>min</mo><mi>p</mi></msub><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><mo fence="false" stretchy="false">&#x02016;</mo><mi>r</mi><mo>&#x0002B;</mo><mi>J</mi><mi>p</mi><msup><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn></msup><mspace width="1em" /><mi>&#x027F9;</mi><mspace width="1em" /><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>r</mi><mo>&#x0002E;</mo></mrow></math></div>
 
+Why can <math display="inline"><mrow><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi></mrow></math> approximate the Hessian? Differentiating the squared residual objective twice exposes a second term.
+
+<div class="reg-eq"><math display="block"><mrow><mi>F</mi><mo>&#x0003D;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><mo fence="false" stretchy="false">&#x02016;</mo><mi>r</mi><msup><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn></msup><mo>&#x0002C;</mo><mspace width="1em" /><mi>g</mi><mo>&#x0003D;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>r</mi><mo>&#x0002C;</mo><mspace width="1em" /><mi>H</mi><mo>&#x0003D;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi><mo>&#x0002B;</mo><munder><mo>&#x02211;</mo><mi>i</mi></munder><msub><mi>r</mi><mi>i</mi></msub><msup><mo>&#x02207;</mo><mn>2</mn></msup><msub><mi>r</mi><mi>i</mi></msub><mo>&#x0002E;</mo></mrow></math></div>
+
+Gauss–Newton drops the final term. It is often small when residuals are small and their second derivatives are bounded. With full column rank, <math display="inline"><mrow><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi></mrow></math> is positive definite. Degenerate viewing geometry can make it nearly singular.
+
 This is the Gauss–Newton method. Each observed point contributes two rows to the Jacobian, yet the final system is only <math display="inline"><mrow><mn>6</mn><mo>&#x000D7;</mo><mn>6</mn></mrow></math>. When observations weakly constrain some pose directions, a common Levenberg–Marquardt (LM) variant solves <math display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>J</mi><mo>&#x0002B;</mo><mi>&#x003BB;</mi><mi>I</mi><mo stretchy="false">&#x00029;</mo><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>J</mi><mo>&#x022A4;</mo></msup><mi>r</mi></mrow></math> and adjusts damping based on the actual reduction in error. Damping stabilizes the update but cannot supply geometric information missing from the observations.
 
-When choosing an optimizer, I start with two questions. **Can I afford to compute curvature at each step? How accurately does the local model predict the reduction in error?** The first determines how much second-order information to use. The second determines how far to step.
+Here damping acts on the Gauss–Newton approximation. As damping tends to zero in a full-rank system, LM approaches Gauss–Newton. With large damping, <math display="inline"><mrow><mi>p</mi><mo>&#x02248;</mo><mo>&#x02212;</mo><mi>g</mi><mo>&#x0002F;</mo><mi>&#x003BB;</mi></mrow></math>, a short gradient step. If the model predicts a large decrease but error rises, reject the step and increase damping. When the prediction is accurate and progress is good, reduce damping.
 
-## Further reading: Can sampling and momentum help Newton’s method?
+### A practical starting point
 
-### Sampling saves computation and introduces error
+| Scenario | First choice | What to check |
+|---|---|---|
+| Large minibatch training runs | AdamW or SGD with momentum | Compare validation performance at equal wall time and measure memory use |
+| Small smooth problem with reliable derivatives | Newton with line search | Aim for high accuracy near a solution and repair negative curvature first |
+| Stable full gradients but limited memory | L-BFGS | Retain a few pairs of vectors. Noisy batches can distort gradient differences |
+| Single-camera pose or calibration | Gauss–Newton or LM | Try Gauss–Newton with a good initial estimate and strong constraints. Use LM if predictions are poor |
+| Multi-frame SLAM or bundle adjustment | Sparse Gauss–Newton or LM | Exploit sparse observation links. Anchor the reference frame and resolve remaining gauge freedoms such as scale |
 
-Suppose the loss averages many individual losses. We can estimate the gradient <math display="inline"><mrow><mover accent="true"><mi>g</mi><mo>&#x0005E;</mo></mover></mrow></math> on a minibatch, sample observations to estimate the Hessian <math display="inline"><mrow><mover accent="true"><mi>H</mi><mo>&#x0005E;</mo></mover></mrow></math>, and solve
-
-<div class="reg-eq"><math display="block"><mrow><mo stretchy="false">&#x00028;</mo><mover accent="true"><mi>H</mi><mo>&#x0005E;</mo></mover><mo>&#x0002B;</mo><mi>&#x003BB;</mi><mi>I</mi><mo stretchy="false">&#x00029;</mo><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mover accent="true"><mi>g</mi><mo>&#x0005E;</mo></mover><mo>&#x0002E;</mo></mrow></math></div>
-
-Even when the full gradient vanishes, individual batches can give different gradients and move the parameters. Changing batches has no effect if every sample has zero gradient. If we sample only the Hessian and keep the full gradient at zero, the step remains zero whenever the coefficient matrix is invertible.
-
-Sampling reduces the number of observations we process. The parameter dimension stays the same. When estimated curvature is close to zero, the solve can amplify gradient noise. Stochastic Newton methods therefore need to control sampling error and damping.
-
-### Momentum can carry us past the optimum
-
-A simple approach is to compute the Newton step <math display="inline"><mrow><msub><mi>p</mi><mi>k</mi></msub></mrow></math> and add a fraction of the previous displacement.
-
-<div class="reg-eq"><math display="block"><mrow><msub><mi>v</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mi>&#x003B2;</mi><msub><mi>v</mi><mi>k</mi></msub><mo>&#x0002B;</mo><msub><mi>p</mi><mi>k</mi></msub><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x0002B;</mo><msub><mi>v</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0002E;</mo></mrow></math></div>
-
-For <math display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></math>, start with <math display="inline"><mrow><msub><mi>x</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>10</mn></mrow></math> and <math display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>0</mn></mrow></math>, and set <math display="inline"><mrow><mi>&#x003B2;</mi><mo>&#x0003D;</mo><mn>0.9</mn></mrow></math>. The first step <math display="inline"><mrow><msub><mi>p</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>10</mn></mrow></math> lands exactly at the origin. If the stopping criterion does not fire, the next Newton step is <math display="inline"><mrow><msub><mi>p</mi><mn>1</mn></msub><mo>&#x0003D;</mo><mn>0</mn></mrow></math>, yet the previous velocity carries the parameter to <math display="inline"><mrow><mo>&#x02212;</mo><mn>9</mn></mrow></math>.
-
-Momentum can carry parameters through shallow valleys and can also cause overshoot. Neither randomness nor momentum guarantees a global optimum.
+Return to the hillside. Measuring slope keeps each step cheap. Curvature tells us which directions warrant longer steps and which need shorter ones. **Set the same error target for both methods and record time to target, peak memory and failed runs.** Those measurements say more about the next choice than iteration counts alone.
