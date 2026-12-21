@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 446" font-family="system-ui,sans-serif" font-size="20" fill="#20354b">
+<rect width="920" height="446" rx="16" fill="#f6f9fc"/>
+<text x="24" y="32" font-weight="600">Gradient magnitude (log scale)</text>
+<path d="M94 341H674" stroke="#ccd6df"/><text x="79" y="348" text-anchor="end">0.01</text>
+<path d="M94 271H674" stroke="#ccd6df"/><text x="79" y="278" text-anchor="end">0.1</text>
+<path d="M94 201H674" stroke="#ccd6df"/><text x="79" y="208" text-anchor="end">1</text>
+<path d="M94 131H674" stroke="#ccd6df"/><text x="79" y="138" text-anchor="end">10</text>
+<path d="M94 61H674" stroke="#ccd6df"/><text x="79" y="68" text-anchor="end">100</text>
+<path d="M94 61V366" stroke="#dae2ea"/><text x="94" y="389" text-anchor="middle">0</text>
+<path d="M210 61V366" stroke="#dae2ea"/><text x="210" y="389" text-anchor="middle">20</text>
+<path d="M326 61V366" stroke="#dae2ea"/><text x="326" y="389" text-anchor="middle">40</text>
+<path d="M442 61V366" stroke="#dae2ea"/><text x="442" y="389" text-anchor="middle">60</text>
+<path d="M558 61V366" stroke="#dae2ea"/><text x="558" y="389" text-anchor="middle">80</text>
+<path d="M674 61V366" stroke="#dae2ea"/><text x="674" y="389" text-anchor="middle">100</text>
+<path d="M94 201L674 52.674906510433374" stroke="#b14419" stroke-width="4"/><circle cx="674" cy="52.674906510433374" r="6" fill="#b14419"/><text x="694" y="59.674906510433374" fill="#b14419" font-weight="600">×1.05 → 132</text>
+<path d="M94 201L674 201" stroke="#475669" stroke-width="4"/><circle cx="674" cy="201" r="6" fill="#475669"/><text x="694" y="208" fill="#475669" font-weight="600">×1 → 1.00</text>
+<path d="M94 201L674 356.9347629780658" stroke="#006f86" stroke-width="4"/><circle cx="674" cy="356.9347629780658" r="6" fill="#006f86"/><text x="694" y="363.9347629780658" fill="#006f86" font-weight="600">×0.95 → 0.00592</text>
+<text x="384" y="429" text-anchor="middle">Layers traversed in backpropagation</text></svg>
