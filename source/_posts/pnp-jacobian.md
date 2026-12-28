@@ -22,7 +22,7 @@ In structure from motion (SfM), calibration supplies intrinsics. Epipolar geomet
 
 <div id="rotp27" lang="en"><strong>One landmark, three camera views</strong><svg style="width:100%;display:block" role="img" aria-label="The three camera centers project X onto their respective image planes"></svg><div class="viz-controls"><label class="form-label">Camera<select class="form-select"><option>O₁ · Off axis</option><option>O₂ · On axis</option><option>O₃ · Off axis</option></select></label><label class="form-label">Left rotation<select class="form-select"><option>X axis</option><option>Y axis</option><option>Z axis</option></select></label></div><label class="form-label">Angle <output class="tabular-nums"></output><input class="form-range" type="range" min="-3" max="3" step="0.1" value="1"></label><div class="text-small tabular-nums" id="rotp-coord"></div><svg style="width:100%;display:block" role="img" aria-label="Vertical pixel displacement, positive down. Projection and two linear predictions."></svg><div class="sr-live" aria-live="polite" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div></div>
 
-<script defer src="/js/pnp-rotation.js"></script>
+<script defer src="/js/pnp-rotation-v2.js"></script>
 
 *Figure 1. Three cameras observe one landmark X. Each ray crosses an image plane at a pixel. PnP uses many known landmarks in one view. Select a camera here to inspect one projection. The lower plot compares vertical displacement in pixels. Section 3.2.3 explains the two checks.*
 

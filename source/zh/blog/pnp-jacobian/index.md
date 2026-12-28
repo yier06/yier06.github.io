@@ -25,7 +25,7 @@ description: "已知空间点与像素的对应关系，如何求出相机位姿
 
 <div id="rotp27" lang="zh-CN"><strong>同一个空间点，三个相机视角</strong><svg style="width:100%;display:block" role="img" aria-label="光心 O₁、O₂、O₃ 分别通过像点 x₁、x₂、x₃ 连到同一个空间点 X"></svg><div class="viz-controls"><label class="form-label">局部视角<select class="form-select"><option>O₁ · 偏轴</option><option>O₂ · 光轴上</option><option>O₃ · 偏轴</option></select></label><label class="form-label">左扰动<select class="form-select"><option>绕 x 轴</option><option>绕 y 轴</option><option>绕 z 轴</option></select></label></div><label class="form-label">转角 <output class="tabular-nums"></output><input class="form-range" type="range" min="-3" max="3" step="0.1" value="1"></label><div class="text-small tabular-nums" id="rotp-coord"></div><svg style="width:100%;display:block" role="img" aria-label="像素纵向位移，向下为正，比较直接投影与两种线性近似"></svg><div class="sr-live" aria-live="polite" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div></div>
 
-<script defer src="/js/pnp-rotation.js"></script>
+<script defer src="/js/pnp-rotation-v2.js"></script>
 
 *图 1　三台相机从不同角度观测同一个世界点 X，视线与各自像平面的交点为对应像点。求解 PnP 时，固定一个视角，使用多个已知世界点。这里可以选择一个视角，观察下方三种方法预测的纵向像素位移。第 3.2.3 节给出了两个对照例子。*
 
