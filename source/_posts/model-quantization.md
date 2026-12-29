@@ -7,11 +7,34 @@ tags:
   - Deep Learning
 ---
 
-Add 0.25 to a weight of 1 and FP16 stores 1.25 exactly. Add the same amount to 1024 and FP16 stores 1024 again. Both results are well below the FP16 limit of 65504. Where did the second update go?
+Seven billion weights stored at 32 bits each occupy 28 GB. At 16 bits they take 14 GB. At eight bits the payload falls to 7 GB plus scale metadata. If decoding one token requires reading the weights once from GPU memory, moving from 16 to eight bits saves about 7 GB of traffic per token.
 
-Model quantization maps weights or activations to a finite set of values that take fewer bits to store. Placing those values on a number line separates two questions. Does a number fit in the available range? Can we still distinguish two numbers inside that range?
+The goal of model quantization is to **reduce storage and data movement while keeping the loss in model quality acceptable**. Reading fewer bytes can shorten decoding when memory bandwidth limits performance. Hardware support for low precision arithmetic can also speed up matrix multiplication.
+
+The tradeoff is a smaller set of values. Sixteen bits allow 65,536 patterns and eight bits allow only 256. Each weight or activation maps to a representable approximation. The error depends on where those values lie on the number line.
 
 <!-- more -->
+
+## Why use an exponent?
+
+Suppose a group contains both 0.001 and 1024. Start with a signed 16-bit integer k multiplied by a fixed step Δ. The largest k is 32767, so positive values run from Δ to 32767 × Δ.
+
+| Fixed step Δ | Largest positive value | Rounded 0.001 | Does 1024 fit? |
+|---|---|---|---|
+| 1/16 | 2047.9375 | 0 | Yes |
+| 1/1024 | 31.9990234375 | 0.0009765625 | Out of range |
+
+To reach 1024, the step must be at least 1024/32767 ≈ 0.03125. That puts 0.001 closest to zero. Changing the step leaves the ratio between the largest and smallest positive values at 32767, while our two inputs span a ratio of 1,024,000.
+
+**A floating-point exponent lets each value select its own spacing.** FP16 places 1024 equally spaced normal values in [1, 2). Multiply them all by 1024 to cover [1024, 2048), or divide by 1024 to cover [1/1024, 1/512). Each interval gets 1024 steps regardless of its width.
+
+| Left endpoint | Upward gap | Gap / endpoint |
+|---|---|---|
+| 1/1024 | 1/1048576 | 1/1024 |
+| 1 | 1/1024 | 1/1024 |
+| 1024 | 1 | 1/1024 |
+
+FP16 stores 1024 exactly and 0.001 as approximately 0.001000404. **Scaling the gap with the magnitude keeps relative precision roughly stable across a wide range of normal numbers.** The cost is a larger absolute gap at higher magnitudes. When weights cluster in a narrow range, a uniform step can devote more codes to that range. This helps explain the appeal of groupwise integer quantization.
 
 ## 1. Reading FP16 as binary scientific notation
 
@@ -31,6 +54,8 @@ IEEE 754 binary16 stores 6.5 in these 16 bits.
 For normal numbers, read E and F as unsigned integers and decode with
 
 <div class="reg-eq"><math display="block"><mi>x</mi><mo>=</mo><msup><mrow><mo>(</mo><mo>−</mo><mn>1</mn><mo>)</mo></mrow><mi>S</mi></msup><mo>×</mo><msup><mn>2</mn><mrow><mi>E</mi><mo>−</mo><mn>15</mn></mrow></msup><mo>×</mo><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mfrac><mi>F</mi><mn>1024</mn></mfrac><mo>)</mo></mrow></math></div>
+
+Substituting the bits of 6.5 gives (−1)⁰ × 2¹⁷⁻¹⁵ × (1 + 640/1024) = 4 × 1.625 = 6.5. With E fixed, increasing F by one adds 2ᴱ⁻¹⁵/1024. This term produces the changing step sizes in the earlier table.
 
 ### Why does an all-zero exponent change the formula?
 
@@ -70,7 +95,7 @@ With e fixed, incrementing F adds 2ᵉ⁻¹⁰. The upward spacing doubles at ea
 | [2, 4) | 2⁻⁹ | 2.001953125 |
 | [1024, 2048) | 1 | 1025 |
 
-The neighbors of 1 are 0.99951171875 and 1.0009765625. Our opening value of 1024.25 lies closer to 1024. For an exact midpoint, round-to-nearest-even chooses the endpoint with a zero low bit. Thus 1024.5 rounds to 1024 and 1025.5 to 1026.
+The neighbors of 1 are 0.99951171875 and 1.0009765625. Add 0.25 to both 1 and 1024. At 1 this covers exactly 256 steps, giving 1.25. At 1024 it covers just a quarter of a step, so storing the result in FP16 gives 1024 again. For an exact midpoint, round-to-nearest-even chooses the endpoint with a zero low bit. Thus 1024.5 rounds to 1024 and 1025.5 to 1026.
 
 ## 2. What do the extra FP32 bits buy?
 
@@ -103,7 +128,7 @@ for dtype in (torch.float16, torch.float32, torch.bfloat16):
     info = torch.finfo(dtype)
     x = torch.tensor([0., 1., 1024.], dtype=dtype)
     y = torch.nextafter(x, torch.full_like(x, float("inf")))
-    print(dtype, info.eps, info.tiny, (y - x).tolist())
+    print(dtype, info.min, info.max, info.tiny, info.eps, info.resolution, (y - x).tolist())
 
 w = torch.tensor([1/3, 1.001, 100000.], dtype=torch.float32)
 print(w.half().float().tolist())
@@ -142,6 +167,26 @@ Signed zeros give 16 encodings for 15 distinct real numbers. The value 0.5 is su
 | E4M3FN | 1/4/3 | 2⁻⁹ | 2⁻⁶ | 448 | 1/8 |
 | E5M2 | 1/5/2 | 2⁻¹⁶ | 2⁻¹⁴ | 57344 | 1/4 |
 | E2M1 | 1/2/1 | 1/2 | 1 | 6 | 1/2 |
+
+### Deriving the numbers in the table
+
+Here is how the first three formats map to [torch.finfo in PyTorch](https://docs.pytorch.org/docs/stable/type_info). Values are rounded for display. The last two columns describe the gap above 1 and approximate decimal precision.
+
+| Format | min | max | tiny | eps | resolution |
+|---|---|---|---|---|---|
+| FP16 | −65504 | 65504 | 6.104 × 10⁻⁵ | 0.0009765625 | 0.001 |
+| FP32 | −3.403 × 10³⁸ | 3.403 × 10³⁸ | 1.175 × 10⁻³⁸ | 1.192 × 10⁻⁷ | 0.000001 |
+| BF16 | −3.390 × 10³⁸ | 3.390 × 10³⁸ | 1.175 × 10⁻³⁸ | 0.0078125 | 0.01 |
+
+**max and min bound the finite values.** For these three formats with m fraction bits and largest normal exponent eₘₐₓ, the largest significand is 1 + (2ᵐ − 1)/2ᵐ = 2 − 2⁻ᵐ. Multiply by the largest power of two to get max. FP16 gives (2 − 1/1024) × 32768 = 65504. Its min is the most negative finite value, −65504. FP32 and BF16 have the same maximum exponent. With 16 fewer fraction bits, the largest BF16 significand falls further below 2, giving a slightly smaller maximum.
+
+**tiny and smallest_normal both give the smallest positive normal.** The lowest FP16 normal exponent is 1 − 15 = −14. A significand of 1 gives 2⁻¹⁴. With subnormals, 1024 equal steps fit between zero and tiny. The first step, 2⁻²⁴ ≈ 5.96046 × 10⁻⁸, gives the smallest positive value. FP32 and BF16 share the same tiny but divide this interval into 2²³ and 2⁷ steps respectively.
+
+**eps measures one step above 1.** Keep the actual exponent at zero and increment the fraction from zero to one to get eps = 2⁻ᵐ. For FP16 this gives 1/1024, so the next value is 1 + eps. For a positive normal x with 2ᵉ ≤ x &lt; 2ᵉ⁺¹, the upward gap is 2ᵉ × eps, except at the largest finite value.
+
+**resolution estimates decimal precision.** Including the implicit bit, FP16 has 11 significant binary digits. Converting to decimal precision gives d = ⌊(11 − 1) × log₁₀(2)⌋ = 3, hence resolution = 10⁻³. The same calculation gives six significant decimal digits for FP32 and two for BF16. Significant digits count from the first nonzero digit regardless of the decimal point. FP16 distinguishes 1 and 1.0009765625 exactly even though their difference is below 0.001.
+
+When diagnosing an error, check max for range and local spacing for rounding. Whether a tiny positive input rounds to zero also depends on the smallest positive subnormal, rounding mode and flush-to-zero behavior. For FP8 and FP4, account for the reserved codes of each format when deriving maxima. For scaled data multiply the tabulated values by the dequantization scale.
 
 ### How one outlier changes a dot product
 
@@ -183,7 +228,7 @@ Multiply the parameter count by average bits per weight and divide by eight. The
 
 The first four rows count payload only. The last two include block scales. Budget separately for other scales, alignment, higher precision layers, activations, KV cache and workspaces. W4A16 specifies four-bit weights and sixteen-bit activations. It leaves the choice of INT4 or FP4 and the accumulator precision open.
 
-For deployment comparisons, hold the model, input and output lengths, and batch size fixed. Record task quality, peak memory, time to first token and decoding throughput separately. If smaller weights bring no speedup, inspect native matrix kernel support and temporary buffers created by dequantization. The opening example suggests a useful debugging question. At which step was the result rounded back to low precision?
+For deployment comparisons, hold the model, input and output lengths, and batch size fixed. Record task quality, peak memory, time to first token and decoding throughput separately. If smaller weights bring no speedup, inspect native matrix kernel support and temporary buffers created by dequantization. The FP16 addition example suggests a useful debugging question. At which step was the result rounded back to low precision?
 
 ## Further reading
 
