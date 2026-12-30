@@ -95,7 +95,31 @@ With e fixed, incrementing F adds 2ᵉ⁻¹⁰. The upward spacing doubles at ea
 | [2, 4) | 2⁻⁹ | 2.001953125 |
 | [1024, 2048) | 1 | 1025 |
 
-The neighbors of 1 are 0.99951171875 and 1.0009765625. Add 0.25 to both 1 and 1024. At 1 this covers exactly 256 steps, giving 1.25. At 1024 it covers just a quarter of a step, so storing the result in FP16 gives 1024 again. For an exact midpoint, round-to-nearest-even chooses the endpoint with a zero low bit. Thus 1024.5 rounds to 1024 and 1025.5 to 1026.
+The neighbors of 1 are 0.99951171875 and 1.0009765625. Like 1, 1024 sits at the boundary between two exponent ranges. We can derive both gaps directly from its encoding.
+
+### Why is the next FP16 value above 1024 already 1025?
+
+For a positive normal value, **x = 2ᵉ × (1 + F/1024)**. Here e is the unbiased exponent and F is the integer stored in the ten fraction bits, from 0 through 1023.
+
+**First, determine the exponent.** The significand in parentheses ranges from 1 to 1 + 1023/1024, strictly below 2. For a fixed e, x must therefore fall in [2ᵉ, 2ᵉ⁺¹).
+
+- With e = 9, even F = 1023 gives only 512 × (1 + 1023/1024) = 1023.5.
+- With e = 10, F = 0 gives exactly 1024 × 1 = 1024.
+- With e = 11, the smallest value is already 2048.
+
+So 1024 requires an actual exponent of 10, a multiplier of 2¹⁰ = 1024 and a stored exponent of 10 + 15 = 25, or 11001 in binary.
+
+**Next, increment the fraction field by one.** Substituting e = 10 gives x = 1024 × (1 + F/1024) = **1024 + F**. Since F is an integer, this entire interval contains only integers in FP16.
+
+| FP16 bits | F | Decoded value |
+|---|---|---|
+| `0 11000 1111111111` | 1023 | 512 × (1 + 1023/1024) = 1023.5 |
+| `0 11001 0000000000` | 0 | 1024 × 1 = 1024 |
+| `0 11001 0000000001` | 1 | 1024 × (1 + 1/1024) = 1025 |
+
+The last fraction bit always contributes 1/1024 to the significand. **The multiplier outside the parentheses changes.** At 1 the upward step is 1 × 1/1024. At 1024 it is 1024 × 1/1024 = 1. The downward gap is only 0.5 because the preceding interval still uses 512. The fraction step 1/1024 equals FP16 `eps`. PyTorch reports `resolution` as a decimal precision indicator of 0.001.
+
+Add 0.25 to both 1 and 1024. At 1 this covers exactly 256 steps, giving 1.25. At 1024 it covers a quarter of a step. The sum 1024.25 lies 0.25 from 1024 and 0.75 from 1025, so rounding to nearest returns 1024.
 
 ## 2. What do the extra FP32 bits buy?
 
@@ -106,7 +130,20 @@ FP16    0 10001    1010000000
 FP32    0 10000001 10100000000000000000000
 ```
 
-At 1024 the upward FP32 step is 2¹⁰⁻²³ = 1/8192. Add 0.25 four times, storing each result in FP16, and the value stays at 1024. Accumulate in FP32 and convert once at the end to get 1025. This motivates FP32 master weights in mixed precision training. Matrix multiplication can likewise pair low precision inputs with a wider accumulator.
+### How does FP32 retain four increments of 0.25 at 1024?
+
+Since 1024 still equals 1 × 2¹⁰, the actual exponent remains 10. FP32 stores 23 fraction bits, so changing F from 0 to 1 increases the significand by 1/2²³. Multiplying by 1024 gives **an upward step of 2¹⁰ × 2⁻²³ = 2⁻¹³ = 1/8192**.
+
+From 1024 to 1025, FP16 takes one step and FP32 takes 8192. Each increment of 0.25 spans exactly 2048 FP32 steps. Both formats represent 0.25 exactly. The difference arises when storing the sum.
+
+![Adding 0.25 four times to 1024. FP16 rounds 1024.25 back to 1024 each time. FP32 retains 1024.25, 1024.5, 1024.75 and 1025.](/images/model-quantization/accumulation.svg)
+
+The left column shows the starting value. Each subsequent column adds 0.25 once. **The next addition starts from the value in the solid box.**
+
+- **Store every sum in FP16.** The first sum is 1024.25, which rounds to 1024 on storage. The second addition reads 1024 again and produces 1024.25 again. All four iterations repeat this cycle without ever reaching 1024.5.
+- **Accumulate in FP32.** The second addition starts from 1024.25 and reaches 1024.5. The next two additions give 1024.75 and 1025. Converting once at the end preserves 1025 exactly in FP16.
+
+In mixed precision training, the optimizer can update an FP32 master weight and derive an FP16 copy for the forward pass. After one update the copy still reads 1024, but the master retains 1024.25 for the next update. Matrix multiplication offers a similar choice. A dot product can multiply FP16 inputs, keep partial sums in FP32 and convert the completed result to the output format.
 
 In the other direction, storing 1/3 in FP16 gives 0.333251953125. FP32 can preserve that approximation exactly. The discarded information is gone because 1/3 has a recurring binary expansion of 0.010101…₂.
 
