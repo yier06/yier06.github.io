@@ -9,9 +9,9 @@ tags:
   - CUDA
 ---
 
-Multiply two 4096 × 4096 matrices. Keep the number of threads and multiply-adds fixed. Change just one thing. Neighboring threads now produce a row of outputs where they previously produced a column. How can that change performance severalfold?
+This article covers instruction execution, memory access and bandwidth limits on CPUs and GPUs. CUDA matrix multiplication and FlashAttention illustrate how thread assignment and data reuse affect runtime.
 
-Start with a CPU core, zoom out to a GPU, then zoom back in on 32 threads issuing a load together. Following their addresses leads to six matrix multiplication kernels. FlashAttention takes the same reasoning across operations and eliminates two huge intermediate matrices.
+In one 4096 × 4096 matrix experiment, swapping the row and column assignments of neighboring threads increased throughput by a factor of 7.63.
 
 <!-- more -->
 
@@ -19,13 +19,37 @@ Start with a CPU core, zoom out to a GPU, then zoom back in on 32 threads issuin
 
 <a id="hardware"></a>
 
-## 1. Where do CPUs and GPUs spend silicon?
+## 1. Instruction execution on CPUs and GPUs
 
 ![CPU control and cache resources on the left and GPU arithmetic lanes on the right](/images/flashattention/gpu-devotes-more-transistors-to-data-processing.png)
 
-*Architecture comparison from the [NVIDIA CUDA C++ Programming Guide 12.6](https://docs.nvidia.com/cuda/archive/12.6.0/cuda-c-programming-guide/index.html). CPU on the left, GPU on the right. Green indicates arithmetic, yellow control, purple and blue caches. Areas and cell counts are schematic.*
+*CPU on the left, GPU on the right. Green represents arithmetic, yellow control, purple and blue caches. Areas are illustrative.*
 
-### Start with a dependency
+### The work behind an array addition
+
+Instructions and data are bit patterns in memory. The program counter identifies the instruction to fetch. Its opcode selects an operation such as addition, memory access or a branch. A memory instruction specifies registers and offsets for computing a data address. Fetching the instruction and retrieving the two operands can miss in different caches.
+
+Take three nonoverlapping FP32 arrays and evaluate `C[i] = A[i] + B[i]`. Each element occupies four bytes. With i equal to 5 and bases 0x1000, 0x2000 and 0x3000, the offset is 20 bytes, or 0x14 in hexadecimal. Here is a simplified instruction sequence.
+
+```text
+offset = i << 2
+r1 = load.fp32 [baseA + offset]     // 0x1014
+r2 = load.fp32 [baseB + offset]     // 0x2014
+r3 = add.fp32 r1, r2
+store.fp32 [baseC + offset], r3     // 0x3014
+```
+
+Suppose A[5] = 1.5 and B[5] = 2.0. Follow the two values through the hardware.
+
+1. **Fetch and decode.** The processor fetches machine instructions through the instruction cache. Decoding identifies register inputs and destinations. A compiler may fold address arithmetic, unroll a loop or vectorize several positions. The pseudocode shows dependencies.
+2. **Form addresses.** An address generation unit combines base and offset. In a virtual memory system the TLB caches virtual-to-physical page mappings. Knowing the physical page and finding the data in cache are separate questions.
+3. **Retrieve operands.** Suppose A hits in L1 data cache and 1.5 becomes available quickly. B misses through the hierarchy and its request reaches the memory controller. The two loads can overlap. Addition must wait until 2.0 arrives as well.
+4. **Execute.** The floating-point unit produces 3.5. Forwarding can supply a dependent instruction directly without a round trip through memory.
+5. **Store.** The store supplies a destination and the value. Common CPU designs buffer stores and use write-back caches. A dirty line may travel to the next level much later. One assignment does not imply one four-byte write on the memory pins.
+
+Pipelining overlaps these steps. While adding element five, the processor may form an address for element six and fetch instructions for seven. Each element still follows the chain. Overlap becomes harder when each address depends on the previous result.
+
+### Data dependencies and instruction-level parallelism
 
 Imagine following an object through an index table. The next address is hidden inside the result of the current read.
 
@@ -40,7 +64,7 @@ A high-performance CPU core predicts branches to steer instruction fetch, search
 
 CPUs also have multiple cores, hardware threads and SIMD units. A 256-bit vector add can handle eight FP32 elements. Distinguish the completion time of one dependency chain from the throughput across many independent chains.
 
-### What if a million pixels are independent?
+### Parallel execution across pixels
 
 Consider a linear grayscale transformation. Each output depends only on its own input position.
 
@@ -60,9 +84,38 @@ Pixel 900 need not wait for pixel 899. A GPU assigns pixels to many threads. Gro
 
 Also locate the input. An image in CPU memory may cross PCIe to reach a discrete GPU. Here the data already resides in GPU memory. On an integrated SoC, the CPU, GPU and ISP may share physical memory and still contend for the same controller.
 
-## 2. Why does bandwidth still limit a GPU that can hide latency?
+## 2. From cache lines to memory bandwidth
 
-### Count the physical bytes per second
+### After a cache miss
+
+Why fetch more than four bytes for a float? Consider a CPU with 64-byte cache lines. A starts at aligned address 0x1000. The line containing A[5] spans 0x1000 through 0x103F, covering A[0] through A[15]. After filling it, a read of A[6] can usually hit the same line.
+
+Now use only every sixteenth float, starting cold and never returning to unused neighbors. Both sequences consume 16 numbers.
+
+| Access pattern | Lines | Bytes filled from below | Useful fraction |
+|---|---:|---:|---:|
+| A[0], A[1], …, A[15] | 1 | 64 B | 100% |
+| A[0], A[16], …, A[240] | 16 | 1024 B | 6.25% |
+
+This line-fill model ignores prefetching. Later we will count 32-byte GPU sectors. **Cache lines organize cached data, sectors describe transfer granularity for a request, and interface width counts parallel bits per transfer.** These quantities can differ.
+
+### From the memory controller to a DRAM cell
+
+When B[5] misses the last cache, the controller maps its physical address to a channel, bank, row and column. The mapping is implementation-specific. Think of a bank as a table with a row buffer.
+
+| State of the target bank | Controller actions |
+|---|---|
+| Target row open | Read the selected columns from the row buffer |
+| No row open | Activate the target row, wait for sensing, then read columns |
+| Different row open | Precharge the bank, activate the target row and read columns |
+
+A typical DRAM cell stores charge on a capacitor. Activation connects a row to bitlines. Sense amplifiers amplify small voltage differences and restore the cells. A column read selects part of the open row and transfers a burst across the interface. **Opening a row does not send the full row off chip.**
+
+While one bank waits for activation the controller can arrange a transfer from another ready bank. Multiple banks provide concurrency. Banks sharing data pins still take turns on those pins. Independent channels provide additional parallel data paths.
+
+### Width and transfer rate
+
+Consider a channel with 64 data pins carrying one bit each per transfer. Eight transfers of eight bytes deliver 64 bytes. At 3200 MT/s, transfers are spaced approximately 0.3125 ns apart. Eight consecutive transfers occupy the bus for roughly 2.5 ns. Queueing, activation and waiting for the first data are additional. Dividing 64 bytes by bandwidth gives bus occupancy time, a poor estimate for the full latency of a random read.
 
 Take a 256-bit interface delivering 16 Gbit/s per data pin. The theoretical rate is 256 × 16 ÷ 8 = 512 GB/s. The effective rate already accounts for transfers per clock. A controller schedules DRAM banks. Row changes, refreshes, read/write turnarounds and scattered requests affect sustained throughput.
 
@@ -86,7 +139,7 @@ A thread may issue multiple independent loads, and several threads may share a t
 
 ### A vector add that cannot reach peak arithmetic throughput
 
-For FP32 C[i] = A[i] + B[i] with device-memory inputs and outputs, each addition reads eight bytes and writes four. A hundred million elements move 1.2 GB. Even instantaneous addition would take at least 1.2 ms on the hypothetical 1 TB/s interface.
+For FP32 `C[i] = A[i] + B[i]` with device-memory inputs and outputs, each addition reads eight bytes and writes four. A hundred million elements move 1.2 GB. Even instantaneous addition would take at least 1.2 ms on the hypothetical 1 TB/s interface.
 
 Assume 20 TFLOP/s available for this operation. Dividing peak throughput by bandwidth gives a crossover of 20 FLOP/B. Vector addition delivers just 1/12 FLOP/B, capping throughput at about 83.3 GFLOP/s. An efficient addition kernel can show a very small fraction of peak compute.
 
@@ -94,9 +147,60 @@ Distinguish three cases. Near sustainable copy bandwidth, reduce bytes. With low
 
 <a id="model"></a>
 
-## 3. Read Kernel, Grid, Block and Thread from one launch
+## 3. GPU hardware organization
 
-Following the coordinate approach in [Keter’s CUDA introduction](https://cuda.keter.top/prev_concept/), start with addition to isolate indexing from the reduction loop. Assign one thread per pixel of a tightly packed, row-major image 1000 pixels wide and 700 high.
+Consider a discrete GPU attached to a host. The CPU runs the application and driver, host memory holds the inputs and the GPU receives commands through its host interface. Its execution units obtain data from device memory. A matrix product involves two paths.
+
+- **Work submission.** The host submits work through the runtime and driver. The GPU front end accepts the description and distributes independent work to processing clusters. The CPU need not issue individual commands to millions of threads.
+- **Data movement.** A conventional discrete GPU program copies host inputs into device memory and retrieves the required outputs. Intermediate results can stay there when the next operation runs on the same device. A host transfer and repeated device memory reads during execution contribute separate costs.
+
+![Full GA100 design with processing clusters, central L2 cache and memory controllers on both sides](/images/flashattention/ga100.png)
+
+*Full GA100 design. The host interface sits at the top, the blue regions in the middle are L2, and the controllers on both sides connect to HBM2.*
+
+### From the chip to one SM
+
+Pick the upper-left graphics processing cluster (GPC). It contains smaller TPCs, each with two SMs. The full design shows eight GPCs with eight TPCs apiece and two SMs per TPC, totaling 128 SMs. The A100 product enables 108. Use the enabled count when estimating the throughput of a shipping device.
+
+A streaming multiprocessor (SM) schedules and executes groups of threads. It contains arithmetic pipelines, register files, load/store units and on-chip storage that threads can share. The next figure expands one of these small SM rectangles.
+
+The central L2 serves multiple SMs. Two SMs in opposite corners may need the first row of B. Their private registers are separate, but the later request may find data in L2 brought in by the first. If many SMs read disjoint arrays with little reuse, their requests converge on the memory controllers. The bandwidth ceiling from Section 2 applies to the aggregate.
+
+### Execution pipelines and storage inside an SM
+
+![An A100 SM with four scheduling partitions, register files, execution pipelines and shared storage](/images/flashattention/a100-sm.png)
+
+*Four partitions in an A100 SM have individual schedulers and register files. They share the on-chip storage shown at the bottom.*
+
+1. **Fetch and schedule.** Instruction caches sit near the top. Each partition’s scheduler looks among its warps for a ready instruction with available execution resources.
+2. **Register file.** Each partition shows 16,384 32-bit registers. Four partitions total 65,536 registers or 256 KiB across the SM. Coordinates, pointers and partial sums consume this budget.
+3. **Pipelines.** INT32 helps calculate addresses. FP32 handles ordinary single-precision arithmetic. Tensor Cores execute supported matrix multiply-accumulate instructions. SFUs support certain special functions. An ordinary float loop does not guarantee Tensor Core execution.
+4. **LD/ST and storage.** Load/store units handle memory operations. The L1 data cache and shared memory share on-chip capacity. The 192 KB label does not describe a per-block shared-memory allowance.
+
+## 4. CUDA thread organization and execution
+
+Hardware has a fixed number of SMs, while images have arbitrary dimensions. CUDA lets programmers describe the work in problem coordinates and lets the device schedule it with available resources. Consider adding two 1000 × 700 images pixel by pixel.
+
+### From image tiles to scheduling
+
+1. Write a **kernel** describing the computation at a position. A **thread** is one execution instance with its own indices, register values and branch state.
+2. Assign 32 adjacent columns across eight rows to a **block**. These 256 threads can exchange data through shared memory and synchronize. Block dimensions determine who can cooperate directly.
+3. Cover the width with 32 blocks and the height with 88. The 2816 blocks form the **grid** of a launch. The program checks extra edge positions.
+4. Hardware admits an entire block to an SM with sufficient resources. Consecutive groups of 32 threads within the block form **warps**. Schedulers select ready warps for instruction issue. Completed blocks free resources for more blocks.
+
+Grid, block and thread describe coordinates of work. The SM and its schedulers determine when work runs. Warps group threads for instruction issue. A thread uses different functional units over time without permanently owning a CUDA core.
+
+### Assigning blocks to SMs
+
+![Eight independent blocks execute in waves on devices with different SM counts](/images/flashattention/automatic-scalability.png)
+
+*Eight identical blocks run on two or four SMs. Each SM hosts one block at a time in this illustration.*
+
+Ordinary grid blocks must tolerate arbitrary execution order. Hardware assigns a block to an SM with sufficient resources, where the block executes. Several blocks can reside on one SM subject to thread, register and shared-memory limits. Block zero need not finish before block one. Spin-waiting across blocks for a producer that has yet to be scheduled can deadlock an ordinary kernel.
+
+### Launch parameters for a two-dimensional grid
+
+Return to the two images, assuming tightly packed rows. The host function run defines the grid. The device function add2d handles one pixel.
 
 ```cpp
 __global__ void add2d(const float* a, const float* b, float* c,
@@ -119,7 +223,7 @@ The three pointers passed to run refer to device-accessible memory. The CPU subm
 
 ![Two-dimensional block coordinates and local thread coordinates in a grid](/images/flashattention/grid-of-thread-blocks.png)
 
-*From [NVIDIA’s thread hierarchy](https://docs.nvidia.com/cuda/archive/12.6.0/cuda-c-programming-guide/index.html#thread-hierarchy). Pick a block, then a thread inside it. The dimensions below come from our code.*
+*Outer coordinates select a block. Inner coordinates select a thread in that block.*
 
 | Name | Where to look | Meaning in this launch |
 |---|---|---|
@@ -138,26 +242,7 @@ Choose blockIdx = (3, 2) and threadIdx = (5, 6). The block origin is (96, 16). T
 
 The grid contains 2816 blocks and 720896 threads for 700000 pixels. Only eight columns in the last block column and four rows in the last block row are valid. The guard retires 20896 extra threads. The grid can launch even when only a fraction fits at once.
 
-## 4. Inside an SM, who issues instructions?
-
-![Eight independent blocks execute in waves on devices with different SM counts](/images/flashattention/automatic-scalability.png)
-
-*From [NVIDIA’s automatic scalability diagram](https://docs.nvidia.com/cuda/archive/12.6.0/cuda-c-programming-guide/index.html#introduction). Two devices process the same eight blocks in different numbers of waves. The illustration assumes one block per SM at a time.*
-
-Ordinary grid blocks must tolerate arbitrary execution order. Hardware assigns a block to an SM with sufficient resources, where the block executes. Several blocks can reside on one SM subject to thread, register and shared-memory limits. Block zero need not finish before block one. Spin-waiting across blocks for a producer that has yet to be scheduled can deadlock an ordinary kernel.
-
-### Open one A100 SM
-
-![An A100 SM with four scheduling partitions, register files, execution pipelines and shared storage](/images/flashattention/a100-sm.png)
-
-*From [NVIDIA Ampere Architecture In-Depth](https://developer.nvidia.com/blog/nvidia-ampere-architecture-in-depth/). Start at the upper-left warp scheduler, read down, then look across the shared area at the bottom. Counts and layouts vary by generation.*
-
-1. **Fetch and schedule.** Instruction caches sit near the top. Each partition’s scheduler looks among its warps for a ready instruction with available execution resources.
-2. **Register file.** Each partition shows 16,384 32-bit registers. Four partitions total 65,536 registers or 256 KiB across the SM. Coordinates, pointers and partial sums consume this budget.
-3. **Pipelines.** INT32 helps calculate addresses. FP32 handles ordinary single-precision arithmetic. Tensor Cores execute supported matrix multiply-accumulate instructions. SFUs support certain special functions. An ordinary float loop does not guarantee Tensor Core execution.
-4. **LD/ST and storage.** Load/store units handle memory operations. The L1 data cache and shared memory share on-chip capacity. The 192 KB label does not describe a per-block shared-memory allowance.
-
-### Why groups of 32?
+### Warps and linear thread rank
 
 Thirty-two is the hardware warp width for the NVIDIA CUDA execution model here. We describe a thread in code and analyze scheduling and coalescing across a warp. Linear thread rank varies fastest in x, then y, then z.
 
@@ -178,13 +263,13 @@ Our example thread has rank 197, warp 6 and lane 5. Change to 16 × 16 and 256 t
 
 SIMT lets active threads execute an instruction using individual operands. A branch on lane parity has active threads on both paths, typically requiring separate passes with some lanes masked. A branch depending only on blockIdx.x is uniform across a warp. Modern independent thread scheduling still requires correct synchronization when threads communicate.
 
-## 5. How does a load reach a multiply-add?
+## 5. Memory access and scheduling within an SM
 
 ![Private thread storage, block shared memory and global memory](/images/flashattention/memory-hierarchy.png)
 
-*From [NVIDIA’s memory hierarchy](https://docs.nvidia.com/cuda/archive/12.6.0/cuda-c-programming-guide/index.html#memory-hierarchy). This view organizes storage by visibility, complementing the physical SM diagram.*
+*Threads have private state, threads within a block can share memory, and different blocks can address global memory.*
 
-Consider sum += A[row*K+k] * B[k*N+col]. Address arithmetic produces two pointers. Load instructions gather active addresses within a warp and coalesce them into requests. Ordinary cached loads can hit L1 or L2 before reaching device memory. Once the loads complete, register operands can feed a multiply-add.
+Consider `sum += A[row*K+k] * B[k*N+col]`. Address arithmetic produces two pointers. Load instructions gather active addresses within a warp and coalesce them into requests. Ordinary cached loads can hit L1 or L2 before reaching device memory. Once the loads complete, register operands can feed a multiply-add.
 
 | Location | Management | Reuse | Common misconception |
 |---|---|---|---|
@@ -194,7 +279,7 @@ Consider sum += A[row*K+k] * B[k*N+col]. Address arithmetic produces two pointer
 | Global memory | Program allocation backed by device memory | Cross-block and cross-kernel results | Contiguous arrays alone guarantee coalescing |
 | Local memory | Compiler, private to a thread | Temporary arrays and spills | Local always means on chip |
 
-### Latency hiding in four events
+### Scheduling while waiting for data
 
 Suppose W0, W1 and W2 are resident warps available to a scheduler. Events show dependency order and may be many cycles apart.
 
@@ -207,11 +292,11 @@ Suppose W0, W1 and W2 are resident warps available to a scheduler. Events show d
 
 When all resident warps wait on data there may be no instruction to issue. Several independent accumulators per thread also expose instruction-level parallelism. GEMM uses both kinds of parallelism.
 
-## 6. Are more threads always better? Calculate occupancy
+## 6. Register usage and occupancy
 
 Occupancy divides resident warps per SM by the hardware maximum. Take the A100 limit of 64 warps and 65,536 32-bit registers. A 256-thread block using 64 registers per thread needs 16,384 registers. Ignoring allocation granularity and other constraints, four blocks fit, totaling 32 warps and at most 50% occupancy. At 128 registers per thread the register budget admits two blocks and at most 25% occupancy.
 
-In practice, registers, shared memory, threads and block limits all constrain residency. See the [NVIDIA Ampere tuning guide](https://docs.nvidia.com/cuda/ampere-tuning-guide/index.html#occupancy). Ask the compiler to report registers, shared memory and spills using the following options.
+In practice, registers, shared memory, threads and block limits all constrain residency. Ask the compiler to report registers, shared memory and spills using the following options.
 
 ```bash
 nvcc -O3 -arch=sm_80 -Xptxas=-v gemm.cu -o gemm
@@ -221,9 +306,13 @@ The command targets A100. Adjust the architecture for your device. High occupanc
 
 <a id="gemm"></a>
 
-## 7. A practical progression through six GEMM kernels
+## 7. Optimizing matrix multiplication in CUDA
 
-A has M rows and K columns, B has K rows and N columns, and C has M rows and N columns. Each output is a length-K dot product between an A row and a B column. Start by mapping a row-major CPU reference to GPU work.
+Eigen provides matrix multiplication on CPUs, and cuBLAS provides it on NVIDIA GPUs. Why implement it by hand? The operation is simple enough to measure the gap between a correct implementation and a fast one.
+
+Compute C = AB with all three matrices stored by rows. Assume device-resident data and compare just the product. An order-4096 square has 16,777,216 outputs, each requiring 4096 multiply-adds, or about 137.4 billion floating-point operations in total. The rates reported below imply roughly 449 ms for the first kernel and 5.2 ms for cuBLAS. Both evaluate the same expression. Even the first exposes millions of independent outputs. Where does the time go?
+
+Let A be M × K, B be K × N and C be M × N. This CPU loop specifies each output.
 
 ```cpp
 for (int row = 0; row < M; ++row)
@@ -237,11 +326,17 @@ for (int row = 0; row < M; ++row)
 
 The outer loops enumerate independent outputs, so grid coordinates can take their place. The inner loop accumulates one result and stays inside each thread initially. Splitting K would introduce a partial-sum reduction. Keep that dimension local for now and trace the addresses.
 
-In [a video on optimizing GPU matrix multiplication](https://www.bilibili.com/video/BV14uSHB8E56/), AI算法工程师Power starts with one output per thread and optimizes a general matrix multiplication (GEMM) in six steps. The frames and measurements below come from the video. The address calculations, byte counts and code are worked examples using row-major FP32 matrices. Section 9 moves to an FP16 attention head.
+Use small examples to see thread ownership, then compare throughput on 4096 × 4096 squares. The tiny thread counts make the diagrams legible. The performance comparison uses the large matrices.
 
-### Steps 1 and 2 · Which addresses do neighboring threads read?
+### 7.1 One dot product per thread
 
-One thread walks along a row of A and a column of B. Here N is the side length of a square matrix. This snippet shows just the kernel body.
+For two 5 × 5 inputs, C[0,0] needs the first row of A and the first column of B. The figure shows [0.3, 0.6, 0.6, 0.8, 0.0] and [0.6, 0.7, 0.1, 0.9, 0.7]. Their products sum to 0.18 + 0.42 + 0.06 + 0.72 + 0 = 1.38. A second thread can use that same row and the second column of B to compute C[0,1] independently.
+
+![Two order-five matrices and six blocks in a two-dimensional grid](/images/flashattention/gemm-map.png)
+
+*The 3 × 2 grid on the right contains blocks of two threads in x and three in y, for 36 positions.*
+
+Start with x as the row and y as the column. Each direction covers six positions, so eleven threads exit outside the valid 5 × 5 region. The CPU allocates device memory, transfers A and B, launches the kernel and retrieves C after completion. The square kernel below gives each thread a private sum.
 
 ```cpp
 int x = blockIdx.x * blockDim.x + threadIdx.x;
@@ -254,6 +349,10 @@ for (int k = 0; k < N; ++k)
 C[row * N + col] = sum;
 ```
 
+The first kernel reaches 306.4 GFLOP/s, about 1.2% of cuBLAS. Keep the arithmetic loop intact and inspect the addresses that consecutive threads request together.
+
+### 7.2 Row and column mapping for coalesced access
+
 From one thread's perspective, successive reads of B still jump by a row after the swap. Why did throughput rise by a factor of 7.63? Freeze k and inspect all 32 threads in a warp. Assume the block spans 32 threads in x, the fastest varying thread coordinate. With N = 4096 and k = 0, the first four threads in the top-left block see these element offsets.
 
 | Assignment | A offsets | B offsets | C store offsets |
@@ -263,33 +362,45 @@ From one thread's perspective, successive reads of B still jump by a row after t
 
 ![Four neighboring threads read A elements separated by a row in linear memory](/images/flashattention/gemm-stride.png)
 
-*[04:55](https://www.bilibili.com/video/BV14uSHB8E56/?t=295) · Follow the blue lines to see how far apart the A elements are.*
+*The lines fan out across A while all four threads read one value of B.*
 
 ![Four neighboring threads share one A element and read four consecutive B elements](/images/flashattention/gemm-contiguous.png)
 
-*[05:25](https://www.bilibili.com/video/BV14uSHB8E56/?t=325) · After the swap, threads share one A value, read adjacent B values and store adjacent C values.*
+*After the swap, threads share an A value and read a contiguous span of B. The two frames show different k values. Compare the spacing.*
 
-Following [NVIDIA's description of coalescing](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#coalesced-access-to-global-memory), count the 32-byte sectors covering each warp access on devices of compute capability 6.0 or higher. With aligned starting addresses, the two load instructions originally touch 32 sectors for A and one for B. After the swap, A needs one sector and the 128 bytes of B fit in four. Going **from 33 sectors to five** explains the direction of the change. Caches, later iterations and stores also influence runtime.
+Count the 32-byte sectors covering each warp access on devices of compute capability 6.0 or higher. With aligned starting addresses, the two load instructions originally touch 32 sectors for A and one for B. After the swap, A needs one sector and the 128 bytes of B fit in four. Going **from 33 sectors to five** explains the direction of the change. Caches, later iterations and stores also influence runtime.
 
-### Step 3 · How many loads can a block share?
+Throughput reaches 2336.6 GFLOP/s. A row of B now loads contiguously, yet adjacent output rows still request that same span of B independently. Assigning each input to a designated loader can remove those repeated requests.
+
+### 7.3 Cooperative loading into shared memory
+
+Switch to 4 × 4 matrices. Four threads compute the top-left 2 × 2 outputs. In the first two k steps, each thread stages one A and one B value. The upper left loads A[0,0] and B[0,0], the upper right loads A[0,1] and B[0,1], and the bottom pair loads the second rows of both tiles.
+
+After all four writers arrive, the upper left can compute A[0,0] × B[0,0] + A[0,1] × B[1,0]. The second product uses values staged by the upper-right and lower-left threads. Two global loads per thread supply four operands through cooperation.
 
 Let 16 × 16 threads compute a tile of C for 16 iterations of k. If each thread fetches two numbers per iteration, that makes 8192 scalar loads. Yet the threads use just 256 distinct elements of A and 256 of B. Cooperatively loading those **512 numbers** into shared memory lets the block use each input 16 times.
 
 ![Threads stage the yellow A and B tiles in shared memory to compute the green output tile](/images/flashattention/gemm-shared.png)
 
-*[06:23](https://www.bilibili.com/video/BV14uSHB8E56/?t=383) · The video illustrates this with 2 × 2 tiles. The yellow windows move along k while the output stays put.*
+*Four outputs share two input tiles. The first pass covers k = 0 and 1, the second k = 2 and 3. Both contribute to the red box.*
 
 With a single buffer, threads wait for the tile to be filled before reading it and for all readers to finish before overwriting it. Threads at the boundary can zero-fill invalid inputs, participate in synchronization and guard the final store. Reusing the early return above could skip a load another thread needs. Hardware already coalesces and caches some global reads, and synchronization costs time. The measured gain here was about 27%.
 
-### Steps 4 and 5 · What can a single thread reuse?
+### 7.4 One-dimensional register tiling
 
-At fixed k, two outputs in the same column use the same B[k,j]. Keep that value in a register, fetch two A values and update two accumulators. Eight threads can cover a 4 × 4 output, each taking one vertical pair.
+Version three reaches 2971.7 GFLOP/s. Inputs are on chip, yet the threads responsible for C[0,0] and C[1,0] each consume B[k,0] from shared memory. Even where broadcasts are possible, their accumulators live in different threads. Giving one thread both outputs lets one register operand serve twice.
+
+For a 4 × 4 output use eight threads. Give each two neighboring results in one column.
 
 ![Each vertical outline assigns two outputs in one column to a thread](/images/flashattention/gemm-1d.png)
 
-*[07:03](https://www.bilibili.com/video/BV14uSHB8E56/?t=423) · One-dimensional register tiling reuses B.*
+*Two outputs in a vertical rectangle share a column and therefore the same B element in every dot-product step.*
 
-Extend the region one column to the right and both A values get a second use too. These four updates form a small outer product. Each iteration contributes to partial sums that stay live until the reduction ends.
+Eight threads stage a 4 × 2 tile of A and a 2 × 4 tile of B, two values per thread. For each k, a thread reads two A values and one B and updates two sums. After two k steps the inputs change while the accumulators survive. Throughput reaches 8986.1 GFLOP/s. The next column of threads still reads the same A pair.
+
+### 7.5 Two-dimensional register tiling
+
+Extend each thread’s assignment by one column. At fixed k take two A values and two B values. Their pairwise products update four partial sums in one small outer product.
 
 ```cpp
 c00 += a0 * b0;    c01 += a0 * b1;
@@ -298,25 +409,31 @@ c10 += a1 * b0;    c11 += a1 * b1;
 
 ![Four threads each update a square of four outputs](/images/flashattention/gemm-2d.png)
 
-*[08:52](https://www.bilibili.com/video/BV14uSHB8E56/?t=532) · Two-dimensional tiling reuses both inputs.*
+*Four threads each own a 2 × 2 region. Each input feeds two accumulators.*
 
 A thread updating r × c outputs loads r + c numbers from shared memory per iteration and performs r × c multiply-adds. Counting two operations per multiply-add and only FP32 input traffic at this boundary, 1 × 1, 2 × 2 and 8 × 8 tiles yield 0.25, 0.5 and 2 FLOP/byte respectively. The last case keeps 64 accumulators live. Register pressure can reduce resident warps or cause spills. We will see the same trade-off for the attention output.
 
-### Step 6 · Why transpose a tile of A?
+Both versions produce a 4 × 4 tile. For one k, version four consumes eight sets of three operands, or 24. Version five consumes four sets of four, or 16. Both perform 16 multiply-adds. Staging the 16 input values now requires four per thread instead of two, so the loading loop must change too. Version five reaches 14243.5 GFLOP/s.
+
+### 7.6 Vector loads and local transposition
+
+Finally inspect one thread’s load instructions. Four scalars may take four scalar loads. Four aligned neighbors can use a single 128-bit load. In a two-dimensional tile the thread needs two B neighbors along a row and two A neighbors down a column. Row-major storage places the B pair together and the A pair a row apart.
 
 To reuse B, a thread needs values from multiple rows of A. In the original layout, A[i,k] and A[i+1,k] are a row apart. Storing the tile as As[k][i] in shared memory makes consecutive i values adjacent at fixed k. The product remains AB.
 
 ![A tile is rearranged horizontally in shared memory for wide loads](/images/flashattention/gemm-transpose.png)
 
-*[10:37](https://www.bilibili.com/video/BV14uSHB8E56/?t=637) · This local transpose changes storage layout. The transpose in QKᵀ has a separate mathematical role.*
+*The orange tile stores a₀₀, a₁₀, a₂₀ and a₃₀ consecutively, although they came from four separate rows.*
 
-Coalescing concerns addresses across **different threads** executing one instruction. Vectorization lets **one thread** fetch neighboring values with a wider instruction. For example, a float4 load can fetch four consecutive FP32 values if the address is 16-byte aligned. Handle an incomplete tail separately. A wide load can reduce the instruction count while moving the same 16 bytes. [NVIDIA's vectorized access example](https://developer.nvidia.com/blog/cuda-pro-tip-increase-performance-with-vectorized-memory-access/) shows how to check the generated instructions.
+Coalescing concerns addresses across **different threads** executing one instruction. Vectorization lets **one thread** fetch neighboring values with a wider instruction. For example, a float4 load can fetch four consecutive FP32 values if the address is 16-byte aligned. Handle an incomplete tail separately. A wide load can reduce the instruction count while moving the same 16 bytes.
 
-### Compare the six kernels
+The last version reaches 18241.5 GFLOP/s. Larger per-thread tiles could cut load instructions further or exhaust registers. Compare throughput with register usage from the compiler.
+
+### 7.7 Throughput at a fixed matrix size
 
 ![Six matrix multiplication kernels reach 306.4 to 18241.5 GFLOPS alongside a cuBLAS result of 26443.2](/images/flashattention/gemm-results.png)
 
-*[11:32](https://www.bilibili.com/video/BV14uSHB8E56/?t=692) · Square matrices of size 4096. GFLOPS measures billions of floating-point operations per second. The ratios below use the plotted values, which differ slightly from the rounded narration.*
+*Square matrices of order 4096. Values are billions of floating-point operations per second. The final bar is cuBLAS. Ratios below use the plotted values.*
 
 | Change | GFLOPS | Relative to previous | Share of cuBLAS |
 |---|---:|---:|---:|
@@ -332,17 +449,17 @@ Throughput grew **59.5 times**. The 69% figure compares two implementations in t
 
 <a id="lab"></a>
 
-## 8. Run the experiment and identify what changed
+## 8. CUDA experiments and profiling
 
 [Download the six CUDA examples in gemm.cu](/code/flashattention/gemm.cu) · [Read on GitHub](https://github.com/yier06/yier06.github.io/blob/main/source/code/flashattention/gemm.cu)
 
-This independent teaching program puts six work assignments in one executable. The video measurements belong to the original experiment. The sample uses square FP32 matrices and ordinary multiply-adds without cuBLAS. Version 6 changes only the width of global loads, preserving the version 5 shared layout to isolate vectorization. This listing has not been compiled or benchmarked on a CUDA device for this article.
+This independent teaching program puts six work assignments in one executable. The measurements in Section 7 belong to the original experiment. The sample uses square FP32 matrices and ordinary multiply-adds without cuBLAS. Version 6 changes only the width of global loads, preserving the version 5 shared layout to isolate vectorization. This listing has not been compiled or benchmarked on a CUDA device for this article.
 
 ### 8.1 Trace the shared-memory kernel on paper
 
 ![A block row of A meets a block column of B to accumulate one tile of C](/images/flashattention/matrix-multiplication-with-shared-memory.png)
 
-*From [NVIDIA’s matrix multiplication example](https://docs.nvidia.com/cuda/archive/12.6.0/cuda-c-programming-guide/index.html#shared-memory). Hold one output tile fixed. Sweep right through A and down through B. The narrow orange strips supply one dot product.*
+*Hold one output tile fixed. Sweep right through A and down through B. The narrow orange strips supply one dot product.*
 
 Expand version 3 into a simple equivalent kernel. Launch 16 × 16 threads. At n = 35, the bottom-right block (2, 2) starts at (32, 32). Only its top-left 3 × 3 outputs are valid. The reduction covers 0–15, 16–31 and 32–34. Pad the final 13 missing positions with zero.
 
@@ -426,7 +543,7 @@ So far we optimized work leading up to an output element. Who reads that output 
 
 <a id="attention"></a>
 
-## 9. Follow one attention head
+## 9. Computation and storage for one attention head
 
 Take a sequence of N = 4096 tokens with head dimension d = 64. Consider one head in one example, without masking or dropout. Each row of Q is a query. Each row of K is a candidate key, paired with a row of content in V. Dot products score the matches. Softmax converts each row of scores to weights that sum to one. The output is a weighted sum of the values.
 
@@ -478,7 +595,7 @@ Writing and reading S and P once each accounts for 4 × 32 = **128 MiB**. Overwr
 
 The traffic remains as long as the three stages exchange full S and P matrices.
 
-Now consider those 128 MiB again. Even an efficient first GEMM still writes all of S. Passing a score tile directly to softmax inside the same thread block presents a mathematical problem. **Partial sums from a GEMM can be added directly. Probabilities normalized independently in separate tiles cannot simply be concatenated.** What should the accumulator hold instead?
+Even an efficient first GEMM still writes all of S. Passing a score tile directly to softmax inside the same thread block presents a mathematical problem. **Partial sums from a GEMM can be added directly. Probabilities normalized independently in separate tiles cannot simply be concatenated.** What should the accumulator hold instead?
 
 ## 11. What can we keep before finishing a row?
 
@@ -521,7 +638,7 @@ The last step adds 30 × e⁻¹ + 40 to the numerator and e⁻¹ + 1 to the deno
 
 ## 13. What does one GPU thread block do?
 
-Follow the forward loop order in [Section 3 of FlashAttention-2](https://arxiv.org/pdf/2307.08691). Take 128 rows of Q and 128 rows of K with their corresponding values at a time. The 4096 queries form 32 groups. Each independently produces 128 output rows. Real kernels tune tile sizes to register limits, shared memory and head dimension.
+Follow the forward loop order in Section 3 of FlashAttention-2. Take 128 rows of Q and 128 rows of K with their corresponding values at a time. The 4096 queries form 32 groups. Each independently produces 128 output rows. Real kernels tune tile sizes to register limits, shared memory and head dimension.
 
 ![Independent thread blocks scan key tiles horizontally for different groups of queries](/images/flashattention/tiles-en.svg)
 
@@ -546,11 +663,11 @@ Recall the register tiles in Section 7. Follow query zero and output channel zer
 
 Each product takes 128 × 128 × 64 = 1,048,576 multiply-adds. The first creates a fresh score tile each time. The second updates the same output tile. Suppose the second iteration raises one row's maximum from 2 to 4. Scale all 64 components of its old accumulator by exp(2 − 4) ≈ 0.1353 before adding the new contribution. Apply the same correction to the denominator. The first 128 scores can disappear while their contribution survives.
 
-GEMM tiling lets inputs serve multiple operations on chip. Online softmax lets scores finish their last operation there. Actual Tensor Core instructions distribute matrix fragments across cooperating threads. The video's 2 × 2 per-thread example illustrates reuse without prescribing that thread layout.
+GEMM tiling lets inputs serve multiple operations on chip. Online softmax lets scores finish their last operation there. Actual Tensor Core instructions distribute matrix fragments across cooperating threads. The 2 × 2 per-thread example illustrates reuse without prescribing that thread layout.
 
 ### Why change the division of work between warps?
 
-[Algorithm 1 in the original paper](https://arxiv.org/pdf/2205.14135) places key/value tiles in the outer loop. It holds K and V fixed while updating partial outputs for different query tiles. Version 2 puts queries on the outside, exposing more independent thread blocks along a long sequence even with a small batch and few heads.
+Algorithm 1 in the original paper places key/value tiles in the outer loop. It holds K and V fixed while updating partial outputs for different query tiles. Version 2 puts queries on the outside, exposing more independent thread blocks along a long sequence even with a small batch and few heads.
 
 Within a block, suppose four warps each own different keys. They contribute to the same output rows and must communicate to combine results. Split the queries across those warps instead, share K and V, and each warp can finish its own rows. This reduces cross-warp shared-memory traffic and synchronization. Version 2 also delays output normalization until the end to avoid repeated divisions.
 
@@ -579,7 +696,7 @@ With peak bandwidth B and peak throughput F at the relevant precision, even perf
 
 ![A100 forward and backward traffic drops from 40.3 to 4.4 GB and runtime from 41.7 to 7.3 ms](/images/flashattention/measure-en.svg)
 
-*Figure 4. Redrawn from the left panel of [Figure 2 in the original paper](https://arxiv.org/pdf/2205.14135#page=6). Each pair uses its own units and horizontal scale.*
+*Figure 4. HBM traffic and runtime use separate horizontal scales.*
 
 The authors measured forward and backward together on an A100 with batch size 64, 16 heads, sequence length 1024 and head dimension 64. The baseline moved about 9.16 times as many HBM bytes and took about 5.71 times as long. This is a different configuration from our single-head, 4096-token forward example. The gap between those ratios also illustrates how much other work remains.
 
@@ -643,8 +760,14 @@ If two candidates each have half the mass, their expected position lies between 
 
 A useful optimization question is **what information will the next operator need, and how long must we keep it?** Dense attention still evaluates every valid query-key pair, keeping the main arithmetic cost at O(N²d). When the consumer needs only a weighted sum, each score can finish its last job on chip.
 
-### Further reading
+## References
+
+- [Keter, CUDA fundamentals](https://cuda.keter.top/prev_concept/) covers the execution model, thread hierarchy and matrix multiplication.
+- [NVIDIA, CUDA C++ Programming Guide 12.6](https://docs.nvidia.com/cuda/archive/12.6.0/cuda-c-programming-guide/index.html) supplies the CPU/GPU comparison, grid, block scheduling, memory and tiled matrix product diagrams.
+- [NVIDIA, Ampere Architecture In-Depth](https://developer.nvidia.com/blog/nvidia-ampere-architecture-in-depth/), figures 4 and 5 show the full GA100 and one SM.
+- NVIDIA’s [Ampere tuning guide](https://docs.nvidia.com/cuda/ampere-tuning-guide/index.html#occupancy), [coalescing guide](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#coalesced-access-to-global-memory) and [vectorized memory access example](https://developer.nvidia.com/blog/cuda-pro-tip-increase-performance-with-vectorized-memory-access/) cover resource limits and memory instructions.
+- [AI算法工程师Power, GPU matrix multiplication optimization](https://www.bilibili.com/video/BV14uSHB8E56/) provides the progression, frames and benchmark data in Section 7. Frame times are 02:27, 04:55, 05:25, 06:23, 07:03, 08:52, 10:37 and 11:33.
 
 - [Online normalizer calculation for softmax](https://arxiv.org/abs/1805.02867) derives the running maximum and normalizer.
-- [FlashAttention](https://arxiv.org/abs/2205.14135) presents tiled computation in Algorithm 1 and measured traffic in Figure 2.
+- [FlashAttention](https://arxiv.org/abs/2205.14135) presents tiled computation in Algorithm 1. Figure 4 here uses data from the left panel of its Figure 2.
 - [FlashAttention-2](https://arxiv.org/abs/2307.08691) explains query parallelism and warp partitioning in Section 3.
