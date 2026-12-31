@@ -1,11 +1,12 @@
 ---
-title: How FlashAttention Reduces GPU Memory Traffic
+title: Why FlashAttention Is Fast, from CUDA Matrix Multiplication to Online Softmax
 date: 2026-12-31 10:00:00
-description: Follow a 4096-token head through GPU kernels, derive online softmax by hand, and test tiled attention on an image matching example.
+description: Trace six GEMM kernels, derive online softmax by hand and follow a 4096-token head through tiling, memory traffic, backward recomputation and image matching.
 tags:
   - Deep Learning
   - GPU
   - Transformer
+  - CUDA
 ---
 
 How can a 512 KiB output involve 128 MiB of reads and writes for just two intermediate matrices? Follow one attention head through a GPU and look at what happens between the two matrix multiplications.
@@ -62,6 +63,103 @@ Count each input once and each output once per stage, temporarily ignoring reloa
 
 Writing and reading S and P once each accounts for 4 × 32 = **128 MiB**. Overwriting S with P in place can save allocated space while leaving those four logical transfers intact. Memory footprint and traffic answer different questions.
 
+### Would switching both matrix multiplications to cuBLAS save those 128 MiB?
+
+The traffic remains as long as the three stages exchange full S and P matrices. To see what a faster individual kernel can save, consider a separate experiment.
+
+In [a video on optimizing GPU matrix multiplication](https://www.bilibili.com/video/BV14uSHB8E56/), AI算法工程师Power starts with one output per thread and optimizes a general matrix multiplication (GEMM) in six steps. The frames and measurements below come from the video. The address calculations, byte counts and code are worked examples using row-major FP32 matrices. We will return to the FP16 attention head afterward.
+
+![Six matrix multiplication kernels reach 306.4 to 18241.5 GFLOPS alongside a cuBLAS result of 26443.2](/images/flashattention/gemm-results.png)
+
+*[11:32](https://www.bilibili.com/video/BV14uSHB8E56/?t=692) · Square matrices of size 4096. GFLOPS measures billions of floating-point operations per second. The ratios below use the plotted values, which differ slightly from the rounded narration.*
+
+| Change | GFLOPS | Relative to previous | Share of cuBLAS |
+|---|---:|---:|---:|
+| One output per thread | 306.4 | — | 1.2% |
+| Coalesced access | 2336.6 | 7.63× | 8.8% |
+| Shared memory tiling | 2971.7 | 1.27× | 11.2% |
+| 1D register tiling | 8986.1 | 3.02× | 34.0% |
+| 2D register tiling | 14243.5 | 1.59× | 53.9% |
+| Vectorized loads | 18241.5 | 1.28× | 69.0% |
+| cuBLAS | 26443.2 | — | 100.0% |
+
+Throughput grew **59.5 times**. The 69% figure compares two implementations in this particular test. In our attention example, the first product reduces over 64 features and the second over 4096 positions. Both shape and precision affect kernel selection, so these ratios tell us little about the speedup to expect for attention.
+
+### Steps 1 and 2 · Which addresses do neighboring threads read?
+
+One thread walks along a row of A and a column of B. Here N is the side length of a square matrix. This snippet shows just the kernel body.
+
+```cpp
+int x = blockIdx.x * blockDim.x + threadIdx.x;
+int y = blockIdx.y * blockDim.y + threadIdx.y;
+int row = x, col = y;  // Step 2 uses row = y, col = x
+if (row >= N || col >= N) return;
+float sum = 0.0f;
+for (int k = 0; k < N; ++k)
+    sum += A[row * N + k] * B[k * N + col];
+C[row * N + col] = sum;
+```
+
+From one thread's perspective, successive reads of B still jump by a row after the swap. Why did throughput rise by a factor of 7.63? Freeze k and inspect all 32 threads in a warp. Assume the block spans 32 threads in x, the fastest varying thread coordinate. With N = 4096 and k = 0, the first four threads in the top-left block see these element offsets.
+
+| Assignment | A offsets | B offsets | C store offsets |
+|---|---|---|---|
+| x selects a row | 0, 4096, 8192, 12288 | 0, 0, 0, 0 | 0, 4096, 8192, 12288 |
+| x selects a column | 0, 0, 0, 0 | 0, 1, 2, 3 | 0, 1, 2, 3 |
+
+![Four neighboring threads read A elements separated by a row in linear memory](/images/flashattention/gemm-stride.png)
+
+*[04:55](https://www.bilibili.com/video/BV14uSHB8E56/?t=295) · Follow the blue lines to see how far apart the A elements are.*
+
+![Four neighboring threads share one A element and read four consecutive B elements](/images/flashattention/gemm-contiguous.png)
+
+*[05:25](https://www.bilibili.com/video/BV14uSHB8E56/?t=325) · After the swap, threads share one A value, read adjacent B values and store adjacent C values.*
+
+Following [NVIDIA's description of coalescing](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#coalesced-access-to-global-memory), count the 32-byte sectors covering each warp access on devices of compute capability 6.0 or higher. With aligned starting addresses, the two load instructions originally touch 32 sectors for A and one for B. After the swap, A needs one sector and the 128 bytes of B fit in four. Going **from 33 sectors to five** explains the direction of the change. Caches, later iterations and stores also influence runtime.
+
+### Step 3 · How many loads can a block share?
+
+Let 16 × 16 threads compute a tile of C for 16 iterations of k. If each thread fetches two numbers per iteration, that makes 8192 scalar loads. Yet the threads use just 256 distinct elements of A and 256 of B. Cooperatively loading those **512 numbers** into shared memory lets the block use each input 16 times.
+
+![Threads stage the yellow A and B tiles in shared memory to compute the green output tile](/images/flashattention/gemm-shared.png)
+
+*[06:23](https://www.bilibili.com/video/BV14uSHB8E56/?t=383) · The video illustrates this with 2 × 2 tiles. The yellow windows move along k while the output stays put.*
+
+With a single buffer, threads wait for the tile to be filled before reading it and for all readers to finish before overwriting it. Threads at the boundary can zero-fill invalid inputs, participate in synchronization and guard the final store. Reusing the early return above could skip a load another thread needs. Hardware already coalesces and caches some global reads, and synchronization costs time. The measured gain here was about 27%.
+
+### Steps 4 and 5 · What can a single thread reuse?
+
+At fixed k, two outputs in the same column use the same B[k,j]. Keep that value in a register, fetch two A values and update two accumulators. Eight threads can cover a 4 × 4 output, each taking one vertical pair.
+
+![Each vertical outline assigns two outputs in one column to a thread](/images/flashattention/gemm-1d.png)
+
+*[07:03](https://www.bilibili.com/video/BV14uSHB8E56/?t=423) · One-dimensional register tiling reuses B.*
+
+Extend the region one column to the right and both A values get a second use too. These four updates form a small outer product. Each iteration contributes to partial sums that stay live until the reduction ends.
+
+```cpp
+c00 += a0 * b0;    c01 += a0 * b1;
+c10 += a1 * b0;    c11 += a1 * b1;
+```
+
+![Four threads each update a square of four outputs](/images/flashattention/gemm-2d.png)
+
+*[08:52](https://www.bilibili.com/video/BV14uSHB8E56/?t=532) · Two-dimensional tiling reuses both inputs.*
+
+A thread updating r × c outputs loads r + c numbers from shared memory per iteration and performs r × c multiply-adds. Counting two operations per multiply-add and only FP32 input traffic at this boundary, 1 × 1, 2 × 2 and 8 × 8 tiles yield 0.25, 0.5 and 2 FLOP/byte respectively. The last case keeps 64 accumulators live. Register pressure can reduce resident warps or cause spills. We will see the same trade-off for the attention output.
+
+### Step 6 · Why transpose a tile of A?
+
+To reuse B, a thread needs values from multiple rows of A. In the original layout, A[i,k] and A[i+1,k] are a row apart. Storing the tile as As[k][i] in shared memory makes consecutive i values adjacent at fixed k. The product remains AB.
+
+![A tile is rearranged horizontally in shared memory for wide loads](/images/flashattention/gemm-transpose.png)
+
+*[10:37](https://www.bilibili.com/video/BV14uSHB8E56/?t=637) · This local transpose changes storage layout. The transpose in QKᵀ has a separate mathematical role.*
+
+Coalescing concerns addresses across **different threads** executing one instruction. Vectorization lets **one thread** fetch neighboring values with a wider instruction. For example, a float4 load can fetch four consecutive FP32 values if the address is 16-byte aligned. Handle an incomplete tail separately. A wide load can reduce the instruction count while moving the same 16 bytes. [NVIDIA's vectorized access example](https://developer.nvidia.com/blog/cuda-pro-tip-increase-performance-with-vectorized-memory-access/) shows how to check the generated instructions.
+
+Now consider those 128 MiB again. Even an efficient first GEMM still writes all of S. Passing a score tile directly to softmax inside the same thread block presents a mathematical problem. **Partial sums from a GEMM can be added directly. Probabilities normalized independently in separate tiles cannot simply be concatenated.** What should the accumulator hold instead?
+
 ## 3. What can we keep before finishing a row?
 
 Split [1, 2, 3, 4] into [1, 2] and [3, 4]. Applying softmax separately gives approximately [0.269, 0.731] twice. Concatenating gives a sum of two. Dividing by two would still assign half the mass to each tile. Every score in the second tile exceeds its counterpart by two, so that tile deserves e² times the mass of the first.
@@ -116,6 +214,19 @@ Follow the forward loop order in [Section 3 of FlashAttention-2](https://arxiv.o
 **Consume the weights immediately.** The second multiply computes E Vⱼ, bringing the shape back to 128 × 64. Add this to the accumulator already scaled by α. The score and weight tiles have now served their purpose. The next iteration can overwrite them. After 32 key/value tiles, divide each row by ℓ and store 16 KiB of Oᵢ.
 
 Capacity matters. Even one full FP32 score tile would take 64 KiB. Threads hold matrix fragments, with registers and shared memory playing distinct roles. The logical matrices need not all coexist in shared memory. Oversized tiles can reduce the number of resident blocks per SM or cause register spills, sending local data back through the memory hierarchy.
+
+### What role does the same tile play in each product?
+
+Recall the register tiles in Section 2. Follow query zero and output channel zero. The first iteration visits keys 0–127 and the second visits keys 128–255. They produce distinct scores but update the same output channel.
+
+| Product | Shapes in one iteration | Reduction axis | What happens next |
+|---|---|---|---|
+| Qᵢ Kⱼᵀ | (128 × 64) × (64 × 128) | 64 features | Use scores for row statistics and E |
+| E Vⱼ | (128 × 128) × (128 × 64) | 128 keys | Retain contributions to 128 × 64 outputs |
+
+Each product takes 128 × 128 × 64 = 1,048,576 multiply-adds. The first creates a fresh score tile each time. The second updates the same output tile. Suppose the second iteration raises one row's maximum from 2 to 4. Scale all 64 components of its old accumulator by exp(2 − 4) ≈ 0.1353 before adding the new contribution. Apply the same correction to the denominator. The first 128 scores can disappear while their contribution survives.
+
+GEMM tiling lets inputs serve multiple operations on chip. Online softmax lets scores finish their last operation there. Actual Tensor Core instructions distribute matrix fragments across cooperating threads. The video's 2 × 2 per-thread example illustrates reuse without prescribing that thread layout.
 
 ### Why change the division of work between warps?
 
